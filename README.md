@@ -18,6 +18,24 @@ Verification labels apply to the statement in each row. They follow the [Solved 
 - 🟡 Partially Lean-verified
 - ⬜ No Lean verification
 
+## How to cite
+
+For an individual result, use the title and contributor roles from its write-up. Link to the write-up at a release tag or full commit hash. Cite the original conjecture paper separately.
+
+```text
+[Credited contributors and roles]. “[Result title].” [Repository], result #[number].
+[Permalink to the result at a tag or commit]
+```
+
+**Example for result #2**
+
+```text
+OpenAI Codex (proof and Lean formalization). “A separator in overlap-two pattern-packing posets.” Arnav-M10/conjectures, result #2.
+https://github.com/Arnav-M10/conjectures/blob/f68234a69ad5e70eb97842d950de140b723262e7/results/packing-separator/README.md
+```
+
+The original separator question is due to Natasha Blitvić, Mohammed Slim Kammoun, and Einar Steingrímsson, §7, item 5. [Original paper](https://arxiv.org/html/2610.29846v1#S7)
+
 ## Adding a result
 
 Copy the entry template to `results/<slug>/README.md`, then add the next numbered row above. [Entry template](results/TEMPLATE.md)
