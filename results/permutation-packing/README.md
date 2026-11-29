@@ -58,4 +58,4 @@ Part I gives a general packing recurrence in Theorem 4.7 and explains the binary
 
 A search on 29 November 2026 covered the arXiv record and follow-up literature, public GitHub Lean sources, and the Solved Conjectures catalogue and issues. The arXiv record listed v1 of Part I. The search found the related results above and did not locate a prior treatment of this specific all-$k$ overlap-two family. The contribution here is the explicit family and its Lean formalization. [arXiv revision history](https://arxiv.org/abs/2610.29846) · [Solved Conjectures catalogue](https://github.com/1337isnot1337/solved-conjectures/tree/f58b5be56e1e9dae20f08c559ff863d82795f5ed)
 
-**AI assistance.** The task brief supplied the family and shuffle argument. OpenAI Codex developed the Lean proof, drafted this note, and ran the local verification.
+**AI assistance.** The task brief supplied the family and shuffle argument. OpenAI Codex (GPT-6.2 Astra) developed the Lean proof, drafted this note, and ran the local verification.

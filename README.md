@@ -1,6 +1,8 @@
 # Conjectures
 
-A catalogue of mathematical results. Each entry links the original question to a statement, proof, and verification record.
+This catalogue collects proofs of mathematical conjectures and answers to open questions. Each entry links the original question, states the result, and records what Lean verifies.
+
+The permutation-packing entry was developed with OpenAI Codex (GPT-6.2 Astra).
 
 ## Results
 
