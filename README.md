@@ -9,7 +9,7 @@ The permutation-packing entry was developed with OpenAI Codex (GPT-6.2 Astra).
 | # | Result | Statement | Lean verification |
 | --- | --- | --- | --- |
 | 1 | [Overlap-two permutation packings](results/permutation-packing/README.md) | For every integer $k\ge 1$ and every length $K\ge k+4$, there is a pattern with exactly $k^{j-1}$ packings of $j$ prescribed copies for all $j\ge 1$. | ✅ [Fully Lean-verified](results/permutation-packing/README.md#lean-verification) |
-| 2 | [A separator in overlap-two packing posets](results/packing-separator/README.md) | If a length-$K$ pattern starts with $(1,a)$ and ends with $(b,c)$, with $2<a<b<c-1<K-2$, host position $K$ separates the poset for every $j\ge2$ windows. | ✅ [Fully Lean-verified](results/packing-separator/README.md#lean-verification) |
+| 2 | [A separator in overlap-two packing posets](results/packing-separator/README.md) | If a pattern of length $K$ starts with $(1,a)$ and ends with $(b,c)$, with $2 \lt a \lt b \lt c-1 \lt K-2$, then for every $j \ge 2$ the poset of $j$ windows has a separator at host position $K$. | ✅ [Fully Lean-verified](results/packing-separator/README.md#lean-verification) |
 
 Verification labels apply to the statement in each row. They follow the [Solved Conjectures catalogue](https://github.com/1337isnot1337/solved-conjectures#results).
 
