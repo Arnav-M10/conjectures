@@ -1,4 +1,5 @@
 import PermutationPacking
+import Zelinsky
 
 open PermutationPacking
 
@@ -32,3 +33,5 @@ end SeparatorExample
 
 #print axioms PermutationPacking.Separator.positionK_isSeparator
 #print axioms PermutationPacking.Separator.packingLT_irrefl
+
+#print axioms Zelinsky.four_prime_case
