@@ -10,6 +10,7 @@ The permutation-packing entry was developed with OpenAI Codex (GPT-6.2 Astra).
 | --- | --- | --- | --- |
 | 1 | [Overlap-two permutation packings](results/permutation-packing/README.md) | For every integer $k\ge 1$ and every length $K\ge k+4$, there is a pattern with exactly $k^{j-1}$ packings of $j$ prescribed copies for all $j\ge 1$. | ✅ [Fully Lean-verified](results/permutation-packing/README.md#lean-verification) |
 | 2 | [A separator in overlap-two packing posets](results/packing-separator/README.md) | If a pattern of length $K$ starts with $(1,a)$ and ends with $(b,c)$, with $2 \lt a \lt b \lt c-1 \lt K-2$, then for every $j \ge 2$ the poset of $j$ windows has a separator at host position $K$. | ✅ [Fully Lean-verified](results/packing-separator/README.md#lean-verification) |
+| 3 | [Zelinsky’s small-component conjecture](results/zelinsky-four-primes/README.md) | Every primitive non-deficient $N$ with four distinct prime divisors has an exact prime power $p^a$ with $p^{a+1} \lt 2\operatorname{rad}(N)$. | ✅ [Four-prime case, Lean-verified](results/zelinsky-four-primes/README.md#lean-verification) |
 
 Verification labels apply to the statement in each row. They follow the [Solved Conjectures catalogue](https://github.com/1337isnot1337/solved-conjectures#results).
 
