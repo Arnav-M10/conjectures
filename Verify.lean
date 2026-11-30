@@ -35,3 +35,4 @@ end SeparatorExample
 #print axioms PermutationPacking.Separator.packingLT_irrefl
 
 #print axioms Zelinsky.four_prime_case
+#print axioms Zelinsky.five_prime_case
