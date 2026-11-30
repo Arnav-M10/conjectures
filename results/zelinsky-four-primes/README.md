@@ -2,7 +2,7 @@
 
 **Four-prime case, Lean-verified.** Suppose $N$ has exactly four distinct prime divisors, $\sigma(N)\ge 2N$, and $\sigma(d)<2d$ for every proper divisor $d$ of $N$. Put $R=\prod_{p\mid N}p$, taking the product over primes. Then some prime power $p^a\parallel N$ satisfies $p^{a+1}<2R$. This is the four-prime case of Joshua Zelinsky’s Conjecture 1. [Original paper](https://arxiv.org/html/2005.12115v5)
 
-**Prior work.** Li, Ma and Zhang reproduce the corrected Dickson classification of the odd primitive non-deficient numbers with four distinct prime factors in Table A. This gives an earlier finite route to checking the odd case. Our search found no publication explicitly proving this four-prime inequality. The formalization derives its own list of candidate supports. [Li, Ma and Zhang, §2 and Table A](https://publi.math.unideb.hu/paper/1759/download/10_5486_PMD_2013_5125.pdf)
+**Prior work.** Table A of Li, Ma and Zhang reproduces Dickson’s classification, with the corrections of Ferrier and Herzog, for odd primitive non-deficient numbers with four distinct prime factors. Section 2 includes equality $\sigma(N)=2N$ and explicitly treats perfect numbers as primitive. Exact integer arithmetic on all 576 entries gives $\min_{p^a\parallel N}p^{a+1}<2R$ in every case. The largest ratio to $2R$ is $2187/3458$, attained at $3^7 7^4 13^3 19^2$. Together with the elementary even case below, the classification therefore implies the four-prime bound. This repository contributes an independent Lean proof using prime-support cutoffs and divisor witnesses. [Li, Ma and Zhang, §2 and Table A](https://publi.math.unideb.hu/paper/1759/download/10_5486_PMD_2013_5125.pdf)
 
 ## Proof
 
