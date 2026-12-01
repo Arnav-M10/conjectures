@@ -36,3 +36,4 @@ end SeparatorExample
 
 #print axioms Zelinsky.four_prime_case
 #print axioms Zelinsky.five_prime_case
+#print axioms Zelinsky.six_prime_case
