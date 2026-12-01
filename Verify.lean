@@ -36,4 +36,11 @@ end SeparatorExample
 
 #print axioms Zelinsky.four_prime_case
 #print axioms Zelinsky.five_prime_case
+-- The upper endpoint needs its own proper divisor.
+example : Zelinsky.SupportBoxes.checkGap 4294967293 4294967295 [9241, 2, 3] = true := by
+  decide +kernel
+
+example : Zelinsky.SupportBoxes.checkGap 4294967293 4294967295 [9241, 2] = false := by
+  decide +kernel
+
 #print axioms Zelinsky.six_prime_case

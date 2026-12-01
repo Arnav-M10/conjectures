@@ -25,10 +25,31 @@ private theorem geom_ratio {x y : ℕ} (h : x ≤ y) (a : ℕ) :
     have hh := Nat.mul_le_mul (show geom y a * x^a ≤ geom x a * y^a from ih) h
     nlinarith only [hh]
 
+/-- One proper factor for each integer from `lo` through `hi`, inclusive. -/
+@[expose] public def checkGap (lo hi : ℕ) : List ℕ → Bool
+  | [] => decide (hi < lo)
+  | d :: ds => decide (lo ≤ hi ∧ 1 < d ∧ d < lo ∧ lo % d = 0) && checkGap (lo + 1) hi ds
+
+public theorem checkGap_sound {lo hi x : ℕ} {ds : List ℕ} (ok : checkGap lo hi ds = true)
+    (hx : lo ≤ x) (hy : x ≤ hi) : ¬ x.Prime := by
+  induction ds generalizing lo with
+  | nil =>
+    have := of_decide_eq_true ok
+    omega
+  | cons d ds ih =>
+    obtain ⟨hd, rest⟩ := Bool.and_eq_true_iff.mp ok
+    obtain ⟨_, one, lt, rem⟩ := of_decide_eq_true hd
+    by_cases eq : x = lo
+    · subst x
+      intro prime
+      rcases (Nat.dvd_prime prime).mp (Nat.dvd_of_mod_eq_zero rem) with h | h <;> omega
+    · exact ih rest (by omega)
+
 public inductive Tree (k : ℕ) where
   | split (i : Fin (k + 1)) (q : ℕ) (below above : Tree k)
   | cutoff
   | gap (i : Fin (k + 1))
+  | factoredGap (i : Fin (k + 1)) (factors : List ℕ)
   | divisor (b : Powers k)
 
 -- A zero upper bound denotes an unrestricted coordinate.
@@ -42,6 +63,7 @@ public inductive Tree (k : ℕ) where
       checkTree (lower l i q) u right
   | .cutoff => decide ((∏ i, l i) ≤ 2 * ∏ i, (l i - 1))
   | .gap i => u i != 0 && ((List.range' (l i) (u i + 1 - l i)).all fun x => !decide x.Prime)
+  | .factoredGap i ds => u i != 0 && checkGap (l i) (u i) ds
   | .divisor b =>
     let v : Powers k := fun i => if b i = 0 then 1 else u i
     let limit := 2 * ∏ i, l i
@@ -75,6 +97,9 @@ public theorem check_sound {p : Powers k} (prime : ∀ i, (p i).Prime) (inc : St
     have mem : p i ∈ List.range' (l i) (u i + 1 - l i) := by
       simp [List.mem_range'_1]; omega
     simpa [prime i] using ok.2 _ mem
+  | factoredGap i ds =>
+    obtain ⟨bound, factors⟩ := Bool.and_eq_true_iff.mp ok
+    exact checkGap_sound factors (lo i).2 (hi i (by simpa using bound)) (prime i)
   | split i q left right ihl ihr =>
     obtain ⟨hl, hr⟩ := Bool.and_eq_true_iff.mp ok
     by_cases h : p i < q
