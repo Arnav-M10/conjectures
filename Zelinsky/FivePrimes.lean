@@ -1,6 +1,6 @@
 module
 
-public import Zelinsky.Bounds
+public import Zelinsky.SupportBoxes
 import Mathlib.Data.Finset.Sort
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.VecNotation
@@ -18,111 +18,9 @@ open Finset ArithmeticFunction
 
 private abbrev Five := Powers 4
 
-/-- The abundancy of a fixed prime power decreases as its base increases. -/
-private theorem geom_ratio {x y : ℕ} (h : x ≤ y) (a : ℕ) :
-    geom y a * x^a ≤ geom x a * y^a := by
-  induction a with
-  | zero => simp [geom]
-  | succ a ih =>
-    have step (z : ℕ) : geom z (a+1) = geom z a + z^(a+1) := by
-      simp [geom, sum_range_succ]
-    rw [step, step, pow_succ, pow_succ]
-    have hh := Nat.mul_le_mul (show geom y a * x^a ≤ geom x a * y^a from ih) h
-    nlinarith only [hh]
+open SupportBoxes
 
-private inductive Tree where
-  | split (i : Fin 5) (q : ℕ) (below above : Tree)
-  | cutoff
-  | gap (i : Fin 5)
-  | divisor (b : Five)
-
--- A zero upper bound denotes an unrestricted coordinate.
-private def lower (l : Five) (i : Fin 5) (q : ℕ) : Five := fun j =>
-  if i ≤ j then max (l j) (q + (j.val - i.val)) else l j
-private def upper (u : Five) (i : Fin 5) (q : ℕ) : Five := Function.update u i (q-1)
-
-private def checkTree (l u : Five) : Tree → Bool
-  | .split i q left right => checkTree l (upper u i q) left &&
-      checkTree (lower l i q) u right
-  | .cutoff => decide ((∏ i, l i) ≤ 2 * ∏ i, (l i - 1))
-  | .gap i => u i != 0 && ((List.range' (l i) (u i + 1 - l i)).all fun x => !decide x.Prime)
-  | .divisor b =>
-    let v : Five := fun i => if b i = 0 then 1 else u i
-    let limit := 2 * ∏ i, l i
-    decide ((∀ i, b i = 0 ∨ u i ≠ 0) ∧ (∀ i, v i ^ b i < limit) ∧
-      (∃ i, b i = 0 ∨ v i ^ (b i + 1) < limit) ∧ 2 * value v b ≤ sums v b)
-
-private theorem check_sound {p : Five} (prime : ∀ i, (p i).Prime) (inc : StrictMono p)
-    (surv : Survives p) (t : Tree) (l u : Five)
-    (lo : ∀ i, 2 ≤ l i ∧ l i ≤ p i) (hi : ∀ i, u i ≠ 0 → p i ≤ u i)
-    (ok : checkTree l u t = true) : False := by
-  induction t generalizing l u with
-  | cutoff => exact (surv.cutoff l lo).not_ge (of_decide_eq_true ok)
-  | gap i =>
-    simp only [checkTree, Bool.and_eq_true, bne_iff_ne, ne_eq, List.all_eq_true] at ok
-    have h := hi i ok.1
-    have low := (lo i).2
-    have mem : p i ∈ List.range' (l i) (u i + 1 - l i) := by
-      simp [List.mem_range'_1]; omega
-    simpa [prime i] using ok.2 _ mem
-  | split i q left right ihl ihr =>
-    obtain ⟨hl, hr⟩ := Bool.and_eq_true_iff.mp ok
-    by_cases h : p i < q
-    · apply ihl l _ lo _ hl
-      intro j hj
-      by_cases e : j = i
-      · subst j; simp [upper]; omega
-      · simpa [upper, e] using hi j (by simpa [upper, e] using hj)
-    · apply ihr _ u _ hi hr
-      intro j
-      have h01 := inc (by decide : (0 : Fin 5) < 1)
-      have h12 := inc (by decide : (1 : Fin 5) < 2)
-      have h23 := inc (by decide : (2 : Fin 5) < 3)
-      have h34 := inc (by decide : (3 : Fin 5) < 4)
-      have old := lo j
-      fin_cases i <;> fin_cases j <;> simp [lower] at * <;> omega
-  | divisor b =>
-    let v : Five := fun i => if b i = 0 then 1 else u i
-    have cert : (∀ i, b i = 0 ∨ u i ≠ 0) ∧ (∀ i, v i ^ b i < 2 * ∏ j, l j) ∧
-        (∃ i, b i = 0 ∨ v i ^ (b i + 1) < 2 * ∏ j, l j) ∧ 2 * value v b ≤ sums v b :=
-      of_decide_eq_true ok
-    obtain ⟨bounded, fits, ⟨k, strict⟩, abundant⟩ := cert
-    have bound (i) (hb : b i ≠ 0) : p i ≤ v i := by
-      simpa [v, hb] using hi i ((bounded i).resolve_left hb)
-    have limit : 2 * (∏ i, l i) ≤ 2 * ∏ i, p i := Nat.mul_le_mul_left 2 (Finset.prod_le_prod (fun i _ => (lo i).2))
-    apply surv.exclude b
-    · intro i
-      refine lt_of_le_of_lt ?_ ((fits i).trans_le limit)
-      by_cases e : b i = 0
-      · simp [e]
-      · exact Nat.pow_le_pow_left (bound i e) _
-    · use k
-      by_cases e : b k = 0
-      · have pk : p k ≤ ∏ j, p j := Finset.single_le_prod
-          (fun j _ => (prime j).pos) (mem_univ k)
-        rw [e, zero_add, pow_one]
-        exact pk.trans_lt (by have := (prime k).pos.trans_le pk; omega)
-      · exact (Nat.pow_le_pow_left (bound k e) _).trans_lt
-          (((strict.resolve_left e)).trans_le limit)
-    · have cross := Finset.prod_le_prod (s := (univ : Finset (Fin 5)))
-          (f := fun i => geom (v i) (b i) * p i ^ b i)
-          (g := fun i => geom (p i) (b i) * v i ^ b i) (by
-            intro i _
-            by_cases e : b i = 0
-            · simp [geom, e]
-            · exact geom_ratio (bound i e) _)
-      simp only [prod_mul_distrib] at cross
-      change sums v b * value p b ≤ sums p b * value v b at cross
-      have pos : 0 < value v b := Finset.prod_pos fun i _ => by
-        by_cases e : b i = 0
-        · simp [e]
-        · exact pow_pos ((prime i).pos.trans_le (bound i e)) _
-      exact Nat.le_of_mul_le_mul_right (by
-        calc
-          2 * value p b * value v b = (2 * value v b) * value p b := by ring
-          _ ≤ _ := (Nat.mul_le_mul_right _ abundant).trans cross) pos
-
-private def certificate : Tree :=
+private def certificate : Tree 4 :=
   (.split 0 8
     (.split 0 5
       (.split 0 4
@@ -1453,52 +1351,11 @@ private theorem oddImpossible {p : Five} (prime : ∀ i, (p i).Prime) (inc : Str
     (odd : p 0 ≠ 2) (surv : Survives p) : False := by
   apply check_sound prime inc surv certificate _ _ _ (by simp) certificate_ok
   have h0 := (prime 0).two_le
-  have h01 := inc (by decide : (0 : Fin 5) < 1)
-  have h12 := inc (by decide : (1 : Fin 5) < 2)
-  have h23 := inc (by decide : (2 : Fin 5) < 3)
-  have h34 := inc (by decide : (3 : Fin 5) < 4)
   intro i
-  fin_cases i <;> simp <;> omega
-
-private theorem even_impossible {p a : Powers 4} (prime : ∀ i, (p i).Prime)
-    (inj : Function.Injective p) (even : p 0 = 2) (pos : ∀ i, 0 < a i)
-    (prim : PrimitiveNonDeficient (value p a))
-    (large : ∀ i, 2 * (∏ j, p j) ≤ p i ^ (a i + 1)) : False := by
-  let b : Powers 4 := ![a 0, 1, 0, 0, 0]
-  have le (i) : b i ≤ a i := by
-    fin_cases i
-    · exact le_rfl
-    · exact pos 1
-    · exact Nat.zero_le _
-    · exact Nat.zero_le _
-    · exact Nat.zero_le _
-  have dvd : value p b ∣ value p a :=
-    prod_dvd_prod_of_dvd _ _ fun i _ => pow_dvd_pow _ (le i)
-  have lt : value p b < value p a := by
-    apply prod_lt_prod₀ (fun i _ => pow_pos (prime i).pos _)
-      (fun i _ => Nat.pow_le_pow_right (prime i).pos (le i))
-    exact ⟨2, mem_univ _, pow_lt_pow_right₀ (prime 2).one_lt (pos 2)⟩
-  have h := prim.2.2 _ dvd lt
-  rw [sum_formula prime inj] at h
-  have big : 2 * (2 * p 1 * p 2 * p 3 * p 4) ≤ 2 ^ (a 0) * 2 := by
-    simpa [Fin.prod_univ_succ, even, pow_succ, Nat.mul_assoc] using large 0
-  have qpos := (prime 1).pos
-  have rpos := (prime 2).pos
-  have spos := (prime 3).pos
-  have hq : p 1 ≤ 2 ^ (a 0) := by
-    have h1 : p 1 ≤ 2 * p 1 := by omega
-    have h2 := Nat.le_mul_of_pos_right (2 * p 1) rpos
-    have h3 := Nat.le_mul_of_pos_right (2 * p 1 * p 2) spos
-    have h4 := Nat.le_mul_of_pos_right (2 * p 1 * p 2 * p 3) (prime 4).pos
-    simp only [Nat.mul_assoc] at *
-    omega
-  have hg := geom_sum_mul_add (1 : ℕ) (a 0 + 1)
-  change geom 2 (a 0) * 1 + 1 = 2 ^ (a 0 + 1) at hg
-  simp only [mul_one, pow_succ] at hg
-  simp [value, sums, b, Fin.prod_univ_succ, even, geom, Finset.sum_range_succ] at h
-  unfold geom at hg
-  simp only [Finset.sum_range_succ] at hg
-  nlinarith
+  have := spacing inc 0 i (Fin.zero_le _)
+  simp only [Fin.val_zero, Nat.sub_zero] at this
+  change 2 ≤ 3 + i.val ∧ 3 + i.val ≤ p i
+  omega
 
 /-- Zelinsky's strict 2R bound for every primitive non-deficient number with
 exactly five distinct prime factors. The exponent is the full p-adic valuation. -/
