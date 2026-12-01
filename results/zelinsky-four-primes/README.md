@@ -1,6 +1,6 @@
-# Zelinsky’s small-component conjecture for four, five, or six primes
+# Zelinsky’s small-component conjecture for four, five, six, or seven primes
 
-**Four-, five-, and six-prime cases, Lean-verified.** Suppose $N$ has exactly four, five, or six distinct prime divisors, $\sigma(N)\ge 2N$, and $\sigma(d)<2d$ for every proper divisor $d$ of $N$. Put $R=\prod_{p\mid N}p$, taking the product over primes. Then some prime power $p^a\parallel N$ satisfies $p^{a+1}<2R$. These are three cases of Joshua Zelinsky’s Conjecture 1. [Original paper](https://arxiv.org/html/2005.12115v5)
+**Four- through seven-prime cases, Lean-verified.** Suppose $N$ has exactly four, five, six, or seven distinct prime divisors, $\sigma(N)\ge 2N$, and $\sigma(d)<2d$ for every proper divisor $d$ of $N$. Put $R=\prod_{p\mid N}p$, taking the product over primes. Then some prime power $p^a\parallel N$ satisfies $p^{a+1}<2R$. These are four cases of Joshua Zelinsky’s Conjecture 1. [Original paper](https://arxiv.org/html/2005.12115v5)
 
 **Four-prime case — Lean formalization of a published result.** Zelinsky’s Lemma 4 proves the odd four-prime case, and Proposition 6 supplies the even case with the stronger bound $2^{a+1}<R$. The Lean proof formalizes their four-prime consequence using prime-support cutoffs and divisor witnesses. [Zelinsky, §2](https://cs.uwaterloo.ca/journals/JIS/VOL29/Zelinsky/zel14.pdf)
 
@@ -50,6 +50,14 @@ Zelinsky’s Proposition 6 gives a stronger bound for even primitive non-deficie
 
 Lean starts with all six increasing odd primes and no upper cutoff. A split at $q$ assigns values through $q-1$ to the left and values from $q$ onward to the right. Each leaf verifies an abundancy cutoff, a prime-free interval, or a divisor witness. For a witness, Lean checks non-deficiency at the largest allowed bases with positive exponent. Abundancy increases as those bases decrease. Strict power comparisons against twice the smallest possible radical force the divisor to divide throughout the box. An omitted prime or a strictly smaller exponent makes it proper. [Six-prime theorem](../../Zelinsky/SixPrimes.lean) · [Shared certificate soundness proof](../../Zelinsky/SupportBoxes.lean)
 
+## Seven-prime case
+
+Suppose every exact component satisfies $p^{a+1} \ge 2R$. The even case uses the same proper divisor as in the six-prime proof, following Zelinsky’s Proposition 6. For odd primes $p_1 < \cdots < p_7$, put $g=R-2\varphi(R)$. Non-deficiency gives $g>0$. If $2g \ge 6+p_1$, deleting one copy of $p_1$ gives a non-deficient proper divisor. The search therefore needs only the positive gaps with $2g < 6+p_1$. [Gap proof](../../Zelinsky/SevenGap.lean)
+
+For a five-prime prefix, let $P$ be its product, $B=2\varphi(P)$, and $A=B-P$. If the last two primes are $x<q$, the gap equation gives $(Ax-B)(Aq-B)=BP-Ag$. Lean verifies the cutoffs from the root, checks that skipped integers have proper factors, and uses certified prime factorizations to enumerate all possible positive divisor pairs. For the pilot prefix $(3,5,17,257)$, the fifth prime lies in $[65537,196607)$, and every eligible continuation is excluded. [Pilot theorem](../../Zelinsky/SevenPilot.lean) · [Divisor enumeration](../../Zelinsky/SevenFactors.lean)
+
+The only odd support left by the arithmetic search is $(3,5,17,353,929,104499937,418600093)$. Its minimum admissible exponent vector is $(52,35,20,9,8,3,2)$. Writing $M$ for the corresponding product, Lean proves that $M/3$ is a non-deficient proper divisor of every admissible number on that support. [Divisor proof](../../Zelinsky/SevenWitness.lean) · [Seven-prime theorem](../../Zelinsky/SevenPrimes.lean)
+
 ## Lean verification
 
 OpenAI Codex formalized the proof. The theorem `Zelinsky.four_prime_case` uses `n.primeFactors.card = 4` and the exact exponent `n.factorization p`. Lean checks the prime ranges, divisor witnesses and geometric sums with integer arithmetic. The companion theorem `Zelinsky.five_prime_case` requires `n.primeFactors.card = 5` and concludes a strict inequality at the full exponent `n.factorization p` plus one. The radical is the product over `n.primeFactors`. [Four-prime module](../../Zelinsky/FourPrimes.lean) · [Five-prime module](../../Zelinsky/FivePrimes.lean)
@@ -59,9 +67,11 @@ lake build
 lake env lean Verify.lean
 ```
 
-The axiom audit reports exactly `propext`, `Classical.choice`, and `Quot.sound` for all three theorems. The six-prime certificate covers 377,230 leaves in 16,018 kernel-checked batches. Its 163,997 gap leaves supply a proper factor for every integer from the lower endpoint through the upper endpoint. Lean checks each remainder, rejects missing or extra factors, and joins the batches at the original integer cutoffs. The other leaves verify 122,227 abundancy cutoffs and 91,006 non-deficient proper-divisor witnesses. [Certificate assembly](../../Zelinsky/SixCertificate/Root.lean) · [Batch joining lemma](../../Zelinsky/SixBatchJoin.lean)
+The axiom audit reports exactly `propext`, `Classical.choice`, and `Quot.sound` for all four theorems. The six-prime certificate covers 377,230 leaves in 16,018 kernel-checked batches. Its 163,997 gap leaves supply a proper factor for every integer from the lower endpoint through the upper endpoint. Lean checks each remainder, rejects missing or extra factors, and joins the batches at the original integer cutoffs. The other leaves verify 122,227 abundancy cutoffs and 91,006 non-deficient proper-divisor witnesses. [Certificate assembly](../../Zelinsky/SixCertificate/Root.lean) · [Batch joining lemma](../../Zelinsky/SixBatchJoin.lean)
 
-The checked-in batches can be regenerated with `python3 scripts/generate_six_certificate.py`. On a memory-limited machine, build the certificate modules one at a time before running the commands above.
+For the seven-prime certificate, run `python3 scripts/build_seven_certificate.py --batch-size 4` to limit simultaneous module builds before the full build and audit.
+
+The six-prime batches can be regenerated with `python3 scripts/generate_six_certificate.py`. On a memory-limited machine, build the certificate modules one at a time before running the commands above.
 
 ```sh
 for file in Zelinsky/SixCertificate/Part*.lean; do

@@ -19,3 +19,4 @@ name = "PermutationPacking"
 
 [[lean_lib]]
 name = "Zelinsky"
+globs = ["Zelinsky", "Zelinsky.SevenPrimes"]
