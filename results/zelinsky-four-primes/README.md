@@ -10,6 +10,8 @@ Table A of Li, Ma and Zhang reproduces Dickson’s classification, with the corr
 
 The archive audit found 72,020 five-prime exponent records, including 22,234 records with an interval for the last prime. Expanding those intervals over primes gives 3,913,172 distinct numbers, matching Dičiūnas’s count. For each record let $P$ be the product of the four fixed primes, $C$ the least of their components $p_i^{a_i+1}$, and $q$ the last prime with exponent $a$. If $C \lt 2Pq$, a fixed component gives the strict bound. For the remaining part of each interval, the audit checked $q^a<2P$ at its largest integer, which gives $q^{a+1}<2Pq$ throughout. Every record passed. It also checked abundance at the upper endpoint and deficiency of every maximal proper divisor at the lower endpoint, using monotonicity of the prime-power abundancy in $q$.
 
+An AI research pipeline proved the odd five-prime case earlier, on 12 September 2026: ArtificialZeng/AI-Has-Taste, entry BW2-N01-P16, with an agent referee report and no Lean proof. Its argument shows $\sigma(n/3)/(n/3)\ge 2+(E-7/2)/\varphi(R)$ with $E=R-2\varphi(R)$, then settles the remaining gap $E=3$ by factoring an integer determined by the last two primes. These are the $k=5$ instances of the gap lemma and divisor-pair reduction used for seven primes below. [Proof](https://github.com/ArtificialZeng/AI-Has-Taste/blob/f3ae144b74f238f22c2b84b5283cb14ce912fd33/reproducible_source_code/BigWIN2/BW2-N01-P16/source/evidence/five-prime-proof.md) · [Referee report](https://github.com/ArtificialZeng/AI-Has-Taste/blob/f3ae144b74f238f22c2b84b5283cb14ce912fd33/assets/BigWIN2/gates/BW2-N01-P16/audit/math.md)
+
 Kishore ruled out odd perfect numbers with five distinct prime divisors, so the odd enumeration and the interval checks cover the odd primitive non-deficient case. Zelinsky’s Proposition 6 covers the even case. The full five-prime bound therefore follows from the earlier enumeration by finite arithmetic. The Lean proof below is independent of the archive. The catalogue excludes both cases from the new-resolutions count. [Kishore (1978)](https://doi.org/10.1090/S0025-5718-1978-0485658-X) · [Zelinsky, Proposition 6](https://cs.uwaterloo.ca/journals/JIS/VOL29/Zelinsky/zel14.pdf)
 
 ## Four-prime proof
@@ -53,6 +55,12 @@ Lean starts with all six increasing odd primes and no upper cutoff. A split at $
 ## Seven-prime case
 
 Suppose every exact component satisfies $p^{a+1} \ge 2R$. The even case uses the same proper divisor as in the six-prime proof, following Zelinsky’s Proposition 6. For odd primes $p_1 < \cdots < p_7$, put $g=R-2\varphi(R)$. Non-deficiency gives $g>0$. If $2g \ge 6+p_1$, deleting one copy of $p_1$ gives a non-deficient proper divisor. The search therefore needs only the positive gaps with $2g < 6+p_1$. [Gap proof](../../Zelinsky/SevenGap.lean)
+
+**The gap lemma for any number of primes.** The same argument works for every $k$. Let $N$ be non-deficient with $k$ distinct prime divisors, smallest prime $p_1$, and radical $R$. Suppose every exact component satisfies $p^{a+1}\ge 2R$, and put $g=R-2\varphi(R)$. Lowering the exponent of $p_1$ by one gives
+$$
+\frac{\sigma(N/p_1)}{N/p_1}=\frac{R}{\varphi(R)}\Bigl(1-\frac{p_1}{p_1^{a_1+1}}\Bigr)\prod_{i\ge 2}\Bigl(1-\frac{1}{p_i^{a_i+1}}\Bigr)\ \ge\ 2+\frac{2g-(k+p_1-1)}{2\varphi(R)},
+$$
+using $\prod(1-x_i)\ge 1-\sum x_i$. Hence $2g\ge k+p_1-1$ makes $N/p_1$ a non-deficient proper divisor. A counterexample must satisfy $0<2g<k+p_1-1$. The $k=5$ case of this bound appears in the AI-Has-Taste proof credited above. Only the $k=7$ instance is formalized here.
 
 For a five-prime prefix, let $P$ be its product, $B=2\varphi(P)$, and $A=B-P$. If the last two primes are $x<q$, the gap equation gives $(Ax-B)(Aq-B)=BP-Ag$. Lean verifies the cutoffs from the root, checks that skipped integers have proper factors, and uses certified prime factorizations to enumerate all possible positive divisor pairs. For the pilot prefix $(3,5,17,257)$, the fifth prime lies in $[65537,196607)$, and every eligible continuation is excluded. [Pilot theorem](../../Zelinsky/SevenPilot.lean) · [Divisor enumeration](../../Zelinsky/SevenFactors.lean)
 
