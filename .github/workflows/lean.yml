@@ -1,0 +1,44 @@
+name: Lean build and axiom audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lean and fetch the Mathlib cache
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+
+      - name: Build default targets (all theorems through seven primes)
+        run: lake build
+
+      - name: Build modules imported only by Verify.lean
+        run: lake build Zelinsky.SevenPilotList
+
+      - name: Run Verify.lean and save the axiom report
+        run: lake env lean Verify.lean 2>&1 | tee axioms.txt
+
+      - name: Fail on any axiom beyond propext, Classical.choice, Quot.sound
+        run: python3 scripts/check_axioms.py axioms.txt
+
+      - name: Upload axiom report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: axiom-report
+          path: axioms.txt
