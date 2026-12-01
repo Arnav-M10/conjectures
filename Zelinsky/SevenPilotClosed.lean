@@ -1,0 +1,19 @@
+import Zelinsky.SevenPilotLink.Part0
+import Zelinsky.SevenPilotLink.Part1
+import Zelinsky.SevenPilotLink.Part2
+import Zelinsky.SevenPilotLink.Part3
+import Zelinsky.SevenPilotLink.Part4
+import Zelinsky.SevenPilotLink.Part5
+import Zelinsky.SevenPilotLink.Part6
+import Zelinsky.SevenPilotLink.Part7
+import Zelinsky.SevenPilotLink.Part8
+import Zelinsky.SevenPilotLink.Part9
+import Zelinsky.SevenPilotLink.Part10
+import Zelinsky.SevenPilotLink.Part11
+import Zelinsky.SevenPilotLink.Part12
+import Zelinsky.SevenPilotLink.Part13
+import Zelinsky.SevenPilotLink.Part14
+import Zelinsky.SevenPilotLink.Part15
+namespace Zelinsky.Seven.Pilot
+theorem range_closed : RangeClosed 65537 196607 := (join (join (join (join block0 block1) (join block2 block3)) (join (join block4 block5) (join block6 block7))) (join (join (join block8 block9) (join block10 block11)) (join (join block12 block13) (join block14 block15))))
+end Zelinsky.Seven.Pilot
