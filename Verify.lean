@@ -2,6 +2,7 @@ import PermutationPacking
 import Zelinsky
 import Zelinsky.SevenPrimes
 import Zelinsky.SevenPilotList
+import Zelinsky.FermatTail
 
 open PermutationPacking
 
@@ -51,3 +52,4 @@ example : Zelinsky.SupportBoxes.checkGap 4294967293 4294967295 [9241, 2] = false
 #print axioms Zelinsky.Seven.Pilot.fifth_prime_covered
 #print axioms Zelinsky.Seven.minimum_delete_three_forces
 #print axioms Zelinsky.seven_prime_case
+#print axioms Zelinsky.FermatTail.fermat_tail

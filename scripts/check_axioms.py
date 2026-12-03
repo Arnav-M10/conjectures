@@ -14,6 +14,7 @@ REQUIRED = {
     "Zelinsky.five_prime_case",
     "Zelinsky.six_prime_case",
     "Zelinsky.seven_prime_case",
+    "Zelinsky.FermatTail.fermat_tail",
 }
 
 text = open(sys.argv[1], encoding="utf-8").read()
