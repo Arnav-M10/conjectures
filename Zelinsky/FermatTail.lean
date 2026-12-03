@@ -1,4 +1,6 @@
 import Zelinsky.SevenArithmetic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -345,5 +347,120 @@ theorem fermat_tail {p a : Powers 7} (prime : ∀ i, (p i).Prime) (mono : Strict
   rw [prodD, gap] at del
   refine lt_of_lt_of_eq del ?_
   ring
+
+end Zelinsky.FermatTail
+
+namespace Zelinsky.FermatTail
+open Finset
+
+/-- For an eight-prime primitive non-deficient number with smallest prime `3` and
+every component large, the radical excess `R - 2φ(R)` is exactly `3`: the gap
+bound gives `0 ≤ g < 5`, `g` is odd, and `g ≢ 1 (mod 3)`. -/
+theorem gap_three {p a : Powers 7} (prime : ∀ i, (p i).Prime) (mono : StrictMono p)
+    (prim : PrimitiveNonDeficient (value p a)) (pos : 0 < a 0)
+    (large : ∀ i, 2 * (∏ j, p j) ≤ p i ^ (a i + 1)) (h0 : p 0 = 3) :
+    (∏ i, (p i : ℚ)) - 2 * ∏ i, ((p i : ℚ) - 1) = 3 := by
+  set g : ℤ := (∏ i, (p i : ℤ)) - 2 * ∏ i, ((p i : ℤ) - 1) with hg
+  have cast : ((g : ℤ) : ℚ) = (∏ i, (p i : ℚ)) - 2 * ∏ i, ((p i : ℚ) - 1) := by
+    rw [hg]; push_cast; rfl
+  rw [← cast]
+  have hp (i) : (1 : ℚ) < p i := by exact_mod_cast (prime i).one_lt
+  set R := ∏ i, (p i : ℚ) with hR
+  set D := ∏ i, ((p i : ℚ) - 1) with hD
+  have Rpos : 0 < R := prod_pos fun i _ => by linarith [hp i]
+  have Dpos : 0 < D := prod_pos fun i _ => by linarith [hp i]
+  -- upper bound g < 5
+  have upper : (g : ℚ) < 5 := by
+    have del := deletion_sum prime mono.injective prim pos
+    have term (i : Fin 8) : (if i = 0 then (p 0 : ℚ) else 1) / (p i : ℚ) ^ (a i + 1) ≤
+        (if i = 0 then (3 : ℚ) else 1) / (2 * R) := by
+      have L : 2 * R ≤ (p i : ℚ) ^ (a i + 1) := by rw [hR]; exact_mod_cast large i
+      have h0' : (p 0 : ℚ) = 3 := by exact_mod_cast h0
+      split_ifs with h
+      · rw [h0']; exact div_le_div_of_nonneg_left (by norm_num) (by positivity) L
+      · exact div_le_div_of_nonneg_left (by norm_num) (by positivity) L
+    have sum_le := Finset.sum_le_sum (s := (univ : Finset (Fin 8))) (fun i _ => term i)
+    have total : (∑ i : Fin 8, (if i = 0 then (3 : ℚ) else 1) / (2 * R)) = 10 / (2 * R) := by
+      simp [Fin.sum_univ_succ]; ring
+    rw [total] at sum_le
+    have : R * (10 / (2 * R)) = 5 := by field_simp; norm_num
+    rw [cast] at *
+    nlinarith [mul_le_mul_of_nonneg_left sum_le Rpos.le]
+  -- lower bound g ≥ 0, from non-deficiency of N
+  have lower : (0 : ℚ) ≤ g := by
+    have nd := prim.2.1
+    rw [sum_formula prime mono.injective] at nd
+    have vpos : (0 : ℚ) < value p a := by
+      exact_mod_cast prod_pos fun i _ => pow_pos (prime i).pos _
+    have identity : (sums p a : ℚ) / (value p a : ℚ) =
+        R / D * ∏ i, (1 - 1 / (p i : ℚ) ^ (a i + 1)) := by
+      simp only [sums, value, Nat.cast_prod, Nat.cast_pow, R, D, ← prod_div_distrib,
+        ← prod_mul_distrib]
+      exact prod_congr rfl fun i _ => Seven.local_ratio _ _ (prime i).two_le
+    have two : (2 : ℚ) ≤ (sums p a : ℚ) / value p a := by
+      rw [le_div_iff₀ vpos]; exact_mod_cast nd
+    have le1 : ∏ i, (1 - 1 / (p i : ℚ) ^ (a i + 1)) ≤ 1 := by
+      apply Finset.prod_le_one₀
+      · intro i _
+        have h := one_le_pow₀ (hp i).le (n := a i + 1)
+        rw [sub_nonneg, div_le_one (by positivity)]; exact h
+      · intro i _
+        have : 0 ≤ 1 / (p i : ℚ) ^ (a i + 1) := by positivity
+        linarith
+    have : (2 : ℚ) ≤ R / D := by
+      have m := mul_le_mul_of_nonneg_left le1 (le_of_lt (div_pos Rpos Dpos))
+      rw [mul_one] at m
+      rw [identity] at two
+      exact two.trans m
+    rw [le_div_iff₀ Dpos] at this
+    rw [cast]; linarith
+  -- g is odd
+  have odd_p (i) : (p i : ZMod 2) = 1 := by
+    have : 3 ≤ p i := h0 ▸ mono.monotone (Fin.zero_le i)
+    exact ZMod.natCast_eq_one_iff_odd.mpr ((prime i).odd_of_ne_two (by omega))
+  have g2 : (g : ZMod 2) = 1 := by
+    rw [hg]; push_cast
+    simp only [odd_p, prod_const_one]
+    decide
+  have g2' : g % 2 = 1 := by
+    have := (ZMod.intCast_eq_intCast_iff' g 1 2).mp (by simpa using g2)
+    simpa using this
+  -- g is not 1 mod 3
+  have mod3 (i : Fin 7) : ((p i.succ : ZMod 3) - 1 = 0 ∨ (p i.succ : ZMod 3) - 1 = 1) := by
+    have ne : (p i.succ : ZMod 3) ≠ 0 := by
+      intro h
+      rw [ZMod.natCast_eq_zero_iff] at h
+      have e := (Nat.prime_dvd_prime_iff_eq Nat.prime_three (prime i.succ)).mp h
+      have := mono (Fin.succ_pos i)
+      omega
+    generalize (p i.succ : ZMod 3) = x at ne ⊢
+    revert x; decide
+  have tail : (∏ i : Fin 7, ((p i.succ : ZMod 3) - 1)) = 0 ∨
+      (∏ i : Fin 7, ((p i.succ : ZMod 3) - 1)) = 1 :=
+    prod_induction _ (fun x => x = 0 ∨ x = 1)
+      (fun x y hx hy => by rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> simp)
+      (Or.inr rfl) (fun i _ => mod3 i)
+  have g3 : (g : ZMod 3) ≠ 1 := by
+    rw [hg]; push_cast
+    rw [Fin.prod_univ_succ, Fin.prod_univ_succ (fun i => (p i : ZMod 3) - 1), h0]
+    have z3 : ((3 : ℕ) : ZMod 3) = 0 := by decide
+    rw [z3]
+    rcases tail with t | t <;> rw [t] <;> simp <;> decide
+  have g3' : g % 3 ≠ 1 := fun h => g3 (by
+    have := (ZMod.intCast_eq_intCast_iff' g 1 3).mpr (by simpa using h)
+    simpa using this)
+  have gl : g < 5 := by exact_mod_cast upper
+  have gr : 0 ≤ g := by exact_mod_cast lower
+  have : g = 3 := by omega
+  rw [this]; norm_num
+
+/-- The Fermat-tail theorem with the excess derived rather than assumed. -/
+theorem fermat_tail_unconditional {p a : Powers 7} (prime : ∀ i, (p i).Prime)
+    (mono : StrictMono p) (prim : PrimitiveNonDeficient (value p a)) (pos : 0 < a 0)
+    (large : ∀ i, 2 * (∏ j, p j) ≤ p i ^ (a i + 1))
+    (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : p 2 = 17) (h3 : p 3 = 257) (h4 : p 4 = 65537)
+    (hx : 2439 * 2 ^ 32 ≤ 1000 * p 5) : False :=
+  fermat_tail prime mono prim pos large h0 h1 h2 h3 h4
+    (gap_three prime mono prim pos large h0) hx
 
 end Zelinsky.FermatTail
