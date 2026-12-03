@@ -60,11 +60,13 @@ Suppose every exact component satisfies $p^{a+1} \ge 2R$. The even case uses the
 $$
 \frac{\sigma(N/p_1)}{N/p_1}=\frac{R}{\varphi(R)}\Bigl(1-\frac{p_1}{p_1^{a_1+1}}\Bigr)\prod_{i\ge 2}\Bigl(1-\frac{1}{p_i^{a_i+1}}\Bigr)\ \ge\ 2+\frac{2g-(k+p_1-1)}{2\varphi(R)},
 $$
-using $\prod(1-x_i)\ge 1-\sum x_i$. Hence $2g\ge k+p_1-1$ makes $N/p_1$ a non-deficient proper divisor. A counterexample must satisfy $0<2g<k+p_1-1$. The $k=5$ case of this bound appears in the AI-Has-Taste proof credited above. Only the $k=7$ instance is formalized here.
+using $\prod(1-x_i)\ge 1-\sum x_i$. Hence $2g\ge k+p_1-1$ makes $N/p_1$ a non-deficient proper divisor. A counterexample must satisfy $0<2g<k+p_1-1$. The $k=5$ case of this bound appears in the AI-Has-Taste proof credited above. Only the $k=7$ instance is formalized here. Newton's manuscript states the same inequality for general $k$ (his Lemma 2).
 
 For a five-prime prefix, let $P$ be its product, $B=2\varphi(P)$, and $A=B-P$. If the last two primes are $x<q$, the gap equation gives $(Ax-B)(Aq-B)=BP-Ag$. Lean verifies the cutoffs from the root, checks that skipped integers have proper factors, and uses certified prime factorizations to enumerate all possible positive divisor pairs. For the pilot prefix $(3,5,17,257)$, the fifth prime lies in $[65537,196607)$, and every eligible continuation is excluded. [Pilot theorem](../../Zelinsky/SevenPilot.lean) · [Divisor enumeration](../../Zelinsky/SevenFactors.lean)
 
 The only odd support left by the arithmetic search is $(3,5,17,353,929,104499937,418600093)$. Its minimum admissible exponent vector is $(52,35,20,9,8,3,2)$. Writing $M$ for the corresponding product, Lean proves that $M/3$ is a non-deficient proper divisor of every admissible number on that support. [Divisor proof](../../Zelinsky/SevenWitness.lean) · [Seven-prime theorem](../../Zelinsky/SevenPrimes.lean)
+
+**Independent computational proof.** Tony Newton independently proved the bound for every primitive non-deficient number with at most seven distinct prime factors, in the unpublished manuscript *Small components of primitive non-deficient integers with at most seven prime factors* (2026). His proof is an exhaustive integer enumeration, checked by computer but not in Lean. It uses the same excess $R-2\varphi(R)$ and the same divisor identity for the final two primes, and it also classifies the exceptions to the stronger bound $M(n)<R$. His search finds the same sole seven-prime support with the same minimum exponent vector $(52,35,20,9,8,3,2)$. The two proofs were developed separately, and their agreement is an independent check. The Lean proofs here are the only machine-checked versions of the six- and seven-prime cases that we know of.
 
 ## Lean verification
 
