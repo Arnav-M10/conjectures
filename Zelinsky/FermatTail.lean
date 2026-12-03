@@ -9,11 +9,15 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Algebra.Order.Field.Basic
 
-/-! # The Fermat-tail exclusion (Newton)
+/-! # Eight primes: the excess and the Fermat-tail exclusion
 
-Eight-prime supports beginning with the Fermat primes `3, 5, 17, 257, 65537`,
-excess `g = 3`, and sixth prime `x ≥ 2.439 · 2^32` are excluded. This module
-holds the real-variable core of the argument. -/
+For eight-prime supports with smallest prime 3, the radical excess `R - 2φ(R)`
+equals 3. For supports beginning `3, 5, 17, 257, 65537`, the sixth prime `x`
+cannot satisfy `x ≥ 2.439 · 2^32`. Both results are due to Tony Newton (working
+notes, December 2026). The theorems `gap_three` and `fermat_tail_unconditional`
+formalize his proofs, with a simplified argument for the bound
+`uvw ≥ (c - 2)/c³`. This is part of joint work in progress with Tony Newton on
+the eight-prime case. -/
 
 namespace Zelinsky.FermatTail
 
