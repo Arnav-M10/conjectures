@@ -256,24 +256,21 @@ def node(prefix, certs, files):
     ns = [lo + i for i, d in enumerate(ds) if d == 0]
     body += (
         f"  let ds : List ℕ := {ds}\n"
-        f"  have mark := Seven.Pilot.valid_sound (ds := ds) (lo := {lo}) (by decide +kernel) low "
-        f"(show p {idx} < {lo}+ds.length from high) (b.prime {idx})\n"
         f"  let ns : List ℕ := {ns}\n"
         f"  have mem : p {idx} ∈ ns := by\n"
-        f"    have eqn : (List.range' {lo} {len(ds)}).filter (fun n => ds[n-{lo}]? == some 0) = ns := "
-        f"by decide +kernel\n"
-        f"    rw [← eqn,List.mem_filter]; exact ⟨List.mem_range'.mpr ⟨p {idx}-{lo},by omega,by simp; "
-        f"omega⟩,by simpa using mark⟩\n")
+        f"    have h := mem_primesIn (ds := ds) (lo := {lo}) (by decide +kernel) low "
+        f"(show p {idx} < {lo}+ds.length from high) (b.prime {idx})\n"
+        f"    have eqn : primesIn {lo} ds = ns := by decide +kernel\n"
+        f"    rwa [eqn] at h\n")
     hs_args = " ".join(f"h{i}" for i in range(idx))
     cases = []
     for n in ns:
         child = prefix + [n]
         if not gcd_ok(child):
             hs = ",".join(f"h{i}" for i in range(idx))
-            cases.append(f"(fun h => by have z := b.gcd{idx + 1}; rw [{hs},h] at z; norm_num at z)")
+            cases.append((n, f"(fun h => by have z := b.gcd{idx + 1}; rw [{hs},h] at z; norm_num at z)", None))
         else:
-            cases.append(f"{name_of(child)} b {hs_args}")
-            imports.append(name_of(child))
+            cases.append((n, f"{name_of(child)} b {hs_args}", name_of(child)))
             if len(child) == 5:
                 lo_c = bound_lo(child)
                 if lo_c is not None and lo_c < hi_of(child):
@@ -282,7 +279,33 @@ def node(prefix, certs, files):
                     leaf(child, certs, files)
             else:
                 node(child, certs, files)
-    body += f"  have cases : ∀ n ∈ ns, p {idx}=n → False := {mem_list(cases)}\n"
+    GROUP = 32
+    groups = [cases[i:i + GROUP] for i in range(0, len(cases), GROUP)]
+    if len(groups) <= 1:
+        imports.extend(c[2] for c in cases if c[2])
+        body += f"  have cases : ∀ n ∈ ns, p {idx}=n → False := {mem_list([c[1] for c in cases])}\n"
+    else:
+        hyps_sig = " ".join(f"(h{i} : p {i} = {v})" for i, v in enumerate(prefix))
+        gnames = []
+        for gi, grp in enumerate(groups):
+            gname = f"{name_of(prefix)}_g{gi}"
+            gnames.append(gname)
+            gl = [c[0] for c in grp]
+            gtext = (f"theorem {gname} {{p : Powers 7}} (b : Branch p) {hyps_sig} :\n"
+                     f"    ∀ n ∈ ({gl} : List ℕ), p {idx}=n → False :=\n"
+                     f"  {mem_list([c[1] for c in grp])}\n")
+            files.append((prefix + [f"g{gi}"], gtext, [c[2] for c in grp if c[2]]))
+            imports.append(gname)
+        # ns written as a right-nested append of the groups
+        lists = [str([c[0] for c in grp]) for grp in groups]
+        nested = lists[-1]
+        for l in reversed(lists[:-1]):
+            nested = f"{l} ++ ({nested})"
+        body = body.replace(f"  let ns : List ℕ := {ns}\n", f"  let ns : List ℕ := {nested}\n")
+        proof = f"{gnames[-1]} b {hs_args}"
+        for g in reversed(gnames[:-1]):
+            proof = f"List.forall_mem_append.mpr ⟨{g} b {hs_args}, {proof}⟩"
+        body += f"  have cases : ∀ n ∈ ns, p {idx}=n → False := {proof}\n"
     body += "  exact cases _ mem rfl\n"
     files.append((prefix, body, imports))
 

@@ -23,11 +23,11 @@ theorem p3_5_67_89 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5) (
     have hinc := b.inc (by decide : (3:Fin 8)<4); rw [h3] at hinc
     omega
   let ds : List ℕ := [2, 7, 2, 3, 2, 5, 2, 0, 2, 3, 2, 0, 2, 0, 2, 3]
-  have mark := Seven.Pilot.valid_sound (ds := ds) (lo := 90) (by decide +kernel) low (show p 4 < 90+ds.length from high) (b.prime 4)
   let ns : List ℕ := [97, 101, 103]
   have mem : p 4 ∈ ns := by
-    have eqn : (List.range' 90 16).filter (fun n => ds[n-90]? == some 0) = ns := by decide +kernel
-    rw [← eqn,List.mem_filter]; exact ⟨List.mem_range'.mpr ⟨p 4-90,by omega,by simp; omega⟩,by simpa using mark⟩
+    have h := mem_primesIn (ds := ds) (lo := 90) (by decide +kernel) low (show p 4 < 90+ds.length from high) (b.prime 4)
+    have eqn : primesIn 90 ds = ns := by decide +kernel
+    rwa [eqn] at h
   have cases : ∀ n ∈ ns, p 4=n → False := List.forall_mem_cons.mpr ⟨p3_5_67_89_97 b h0 h1 h2 h3, List.forall_mem_cons.mpr ⟨(fun h => by have z := b.gcd5; rw [h0,h1,h2,h3,h] at z; norm_num at z), List.forall_mem_cons.mpr ⟨p3_5_67_89_103 b h0 h1 h2 h3, List.forall_mem_nil _⟩⟩⟩
   exact cases _ mem rfl
 end Zelinsky.Eight
