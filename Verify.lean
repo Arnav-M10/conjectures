@@ -3,6 +3,7 @@ import Zelinsky
 import Zelinsky.SevenPrimes
 import Zelinsky.SevenPilotList
 import Zelinsky.FermatTail
+import Zelinsky.EightThirdLarge
 
 open PermutationPacking
 
@@ -54,3 +55,4 @@ example : Zelinsky.SupportBoxes.checkGap 4294967293 4294967295 [9241, 2] = false
 #print axioms Zelinsky.seven_prime_case
 #print axioms Zelinsky.FermatTail.fermat_tail
 #print axioms Zelinsky.FermatTail.fermat_tail_unconditional
+#print axioms Zelinsky.Eight.eight_third_ge_37
