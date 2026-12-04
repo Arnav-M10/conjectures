@@ -21,11 +21,11 @@ theorem p3_5_89 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 
     have hinc := b.inc (by decide : (2:Fin 8)<3); rw [h2] at hinc
     omega
   let ds : List ℕ := [2, 7, 2, 3, 2]
-  have mark := Seven.Pilot.valid_sound (ds := ds) (lo := 90) (by decide +kernel) low (show p 3 < 90+ds.length from high) (b.prime 3)
   let ns : List ℕ := []
   have mem : p 3 ∈ ns := by
-    have eqn : (List.range' 90 5).filter (fun n => ds[n-90]? == some 0) = ns := by decide +kernel
-    rw [← eqn,List.mem_filter]; exact ⟨List.mem_range'.mpr ⟨p 3-90,by omega,by simp; omega⟩,by simpa using mark⟩
+    have h := mem_primesIn (ds := ds) (lo := 90) (by decide +kernel) low (show p 3 < 90+ds.length from high) (b.prime 3)
+    have eqn : primesIn 90 ds = ns := by decide +kernel
+    rwa [eqn] at h
   have cases : ∀ n ∈ ns, p 3=n → False := List.forall_mem_nil _
   exact cases _ mem rfl
 end Zelinsky.Eight

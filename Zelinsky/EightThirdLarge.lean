@@ -1,4 +1,6 @@
-import Zelinsky.EightContext
+import Zelinsky.EightJoin
+import Zelinsky.EightTree.p3_5_23
+import Zelinsky.EightTree.p3_5_29
 import Zelinsky.EightTree.p3_5_37
 import Zelinsky.EightTree.p3_5_43
 import Zelinsky.EightTree.p3_5_47
@@ -10,10 +12,10 @@ import Zelinsky.EightTree.p3_5_79
 import Zelinsky.EightTree.p3_5_83
 import Zelinsky.EightTree.p3_5_89
 
-/-! # Eight primes: third prime at least 37
+/-! # Eight primes: third prime at least 23
 
 Every eight-prime primitive non-deficient number whose primes begin `3, 5, p₃`
-with `p₃ ≥ 37` has a component `p^(a+1) < 2R`. The cases `p₃ ≥ 37` are the
+with `p₃ ≥ 23` has a component `p^(a+1) < 2R`. The cases `p₃ ≥ 23` are the
 sectors closed by Newton's search; this file assembles their Lean certificates. -/
 
 namespace Zelinsky.Eight
@@ -36,8 +38,8 @@ theorem branch_of {p a : Powers 7} (prime : ∀ i, (p i).Prime) (mono : StrictMo
     linarith
   exact_mod_cast this
 
-theorem third_ge_37 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5)
-    (low : 37 ≤ p 2) : False := by
+theorem third_ge_23 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5)
+    (low : 23 ≤ p 2) : False := by
   have high : p 2 < 94 := by
     by_contra! hz
     have cut := prefix_cutoff b.surv b.inc b.prime 2 94 (by decide) hz
@@ -48,21 +50,21 @@ theorem third_ge_37 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5)
     change (fun f : Powers 7 => 2 * (∏ j, (f j-1)) < ∏ j,f j) _ at cut
     rw [eqn] at cut
     exact (by decide +kernel : ¬ 2*(∏ j,(l j-1)) < ∏ j,l j) cut
-  let ds : List ℕ := [0, 2, 3, 2, 0, 2, 0, 2, 3, 2, 0, 2, 7, 2, 3, 2, 0, 2, 5, 2, 3, 2, 0, 2, 0, 2, 3, 2, 5, 2, 0, 2, 3, 2, 0, 2, 0, 2, 3, 2, 7, 2, 0, 2, 3, 2, 0, 2, 5, 2, 3, 2, 0, 2, 7, 2, 3]
-  have mark := Seven.Pilot.valid_sound (ds := ds) (lo := 37) (by decide +kernel) low (show p 2 < 37+ds.length from high) (b.prime 2)
-  let ns : List ℕ := [37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89]
+  let ds : List ℕ := [0, 2, 5, 2, 3, 2, 0, 2, 0, 2, 3, 2, 5, 2, 0, 2, 3, 2, 0, 2, 0, 2, 3, 2, 0, 2, 7, 2, 3, 2, 0, 2, 5, 2, 3, 2, 0, 2, 0, 2, 3, 2, 5, 2, 0, 2, 3, 2, 0, 2, 0, 2, 3, 2, 7, 2, 0, 2, 3, 2, 0, 2, 5, 2, 3, 2, 0, 2, 7, 2, 3]
+  let ns : List ℕ := [23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89]
   have mem : p 2 ∈ ns := by
-    have eqn : (List.range' 37 57).filter (fun n => ds[n-37]? == some 0) = ns := by decide +kernel
-    rw [← eqn,List.mem_filter]; exact ⟨List.mem_range'.mpr ⟨p 2-37,by omega,by simp; omega⟩,by simpa using mark⟩
-  have cases : ∀ n ∈ ns, p 2=n → False := List.forall_mem_cons.mpr ⟨p3_5_37 b h0 h1, List.forall_mem_cons.mpr ⟨(fun h => by have z := b.gcd3; rw [h0,h1,h] at z; norm_num at z), List.forall_mem_cons.mpr ⟨p3_5_43 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_47 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_53 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_59 b h0 h1, List.forall_mem_cons.mpr ⟨(fun h => by have z := b.gcd3; rw [h0,h1,h] at z; norm_num at z), List.forall_mem_cons.mpr ⟨p3_5_67 b h0 h1, List.forall_mem_cons.mpr ⟨(fun h => by have z := b.gcd3; rw [h0,h1,h] at z; norm_num at z), List.forall_mem_cons.mpr ⟨p3_5_73 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_79 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_83 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_89 b h0 h1, List.forall_mem_nil _⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
+    have h := mem_primesIn (ds := ds) (lo := 23) (by decide +kernel) low (show p 2 < 23+ds.length from high) (b.prime 2)
+    have eqn : primesIn 23 ds = ns := by decide +kernel
+    rwa [eqn] at h
+  have cases : ∀ n ∈ ns, p 2=n → False := List.forall_mem_cons.mpr ⟨p3_5_23 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_29 b h0 h1, List.forall_mem_cons.mpr ⟨(fun h => by have z := b.gcd3; rw [h0,h1,h] at z; norm_num at z), List.forall_mem_cons.mpr ⟨p3_5_37 b h0 h1, List.forall_mem_cons.mpr ⟨(fun h => by have z := b.gcd3; rw [h0,h1,h] at z; norm_num at z), List.forall_mem_cons.mpr ⟨p3_5_43 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_47 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_53 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_59 b h0 h1, List.forall_mem_cons.mpr ⟨(fun h => by have z := b.gcd3; rw [h0,h1,h] at z; norm_num at z), List.forall_mem_cons.mpr ⟨p3_5_67 b h0 h1, List.forall_mem_cons.mpr ⟨(fun h => by have z := b.gcd3; rw [h0,h1,h] at z; norm_num at z), List.forall_mem_cons.mpr ⟨p3_5_73 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_79 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_83 b h0 h1, List.forall_mem_cons.mpr ⟨p3_5_89 b h0 h1, List.forall_mem_nil _⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩
   exact cases _ mem rfl
 
 /-- Zelinsky's bound for eight-prime numbers whose primes begin `3, 5, p₃` with
-`p₃ ≥ 37`. -/
-theorem eight_third_ge_37 {p a : Powers 7} (prime : ∀ i, (p i).Prime) (mono : StrictMono p)
+`p₃ ≥ 23`. -/
+theorem eight_third_ge_23 {p a : Powers 7} (prime : ∀ i, (p i).Prime) (mono : StrictMono p)
     (prim : PrimitiveNonDeficient (value p a)) (pos : 0 < a 0)
     (large : ∀ i, 2 * (∏ j, p j) ≤ p i ^ (a i + 1))
-    (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : 37 ≤ p 2) : False :=
-  third_ge_37 (branch_of prime mono prim pos large h0) h0 h1 h2
+    (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : 23 ≤ p 2) : False :=
+  third_ge_23 (branch_of prime mono prim pos large h0) h0 h1 h2
 
 end Zelinsky.Eight
