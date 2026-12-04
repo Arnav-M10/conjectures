@@ -1,5 +1,4 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s83
+import Zelinsky.EightJoin
 import Zelinsky.EightTree.p3_5_83_89
 namespace Zelinsky.Eight
 open Finset

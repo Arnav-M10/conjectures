@@ -1,5 +1,4 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s73
+import Zelinsky.EightJoin
 import Zelinsky.EightTree.p3_5_73_83_89
 import Zelinsky.EightTree.p3_5_73_83_97
 import Zelinsky.EightTree.p3_5_73_83_103

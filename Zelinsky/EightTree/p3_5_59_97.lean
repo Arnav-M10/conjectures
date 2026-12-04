@@ -1,5 +1,4 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s59
+import Zelinsky.EightJoin
 import Zelinsky.EightTree.p3_5_59_97_103
 import Zelinsky.EightTree.p3_5_59_97_107
 namespace Zelinsky.Eight

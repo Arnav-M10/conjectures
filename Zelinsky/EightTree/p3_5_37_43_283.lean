@@ -1,14 +1,11 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s37
+import Zelinsky.EightJoin
+import Zelinsky.EightLeaf.p3_5_37_43_283_c0
 namespace Zelinsky.Eight
 open Finset
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
-private theorem r293 : Closed 6753795 6822144 293 := by
-  apply close_record _ _ _ [(3, 2), (11, 2), (3619856450278669, 1)] [] (by decide +kernel) (by decide +kernel)
-  · exact List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S37.p3, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S37.p11, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S37.p3619856450278669, List.forall_mem_nil _⟩⟩⟩
-  · decide +kernel
-private theorem box : RangeClosed 6753795 6822144 284 299 := by
+set_option Elab.async false
+private theorem box284 : RangeClosed 6753795 6822144 284 299 := by
   intro t low high hp need
   let ds : List ℕ := [2, 3, 2, 7, 2, 17, 2, 3, 2, 0, 2, 5, 2, 3, 2]
   have mark := Seven.Pilot.valid_sound (ds := ds) (lo := 284) (by decide +kernel) low (show t<284+ds.length from high) hp
@@ -16,7 +13,7 @@ private theorem box : RangeClosed 6753795 6822144 284 299 := by
   let rows : List ℕ := [293]
   have eqn : keys 6753795 6822144 284 ds = rows := by decide +kernel
   rw [eqn] at mem
-  have checked : ∀ r ∈ rows, Closed 6753795 6822144 r := List.forall_mem_cons.mpr ⟨r293, List.forall_mem_nil _⟩
+  have checked : ∀ r ∈ rows, Closed 6753795 6822144 r := List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Lp3_5_37_43_283.r293, List.forall_mem_nil _⟩
   exact checked _ mem
 theorem p3_5_37_43_283 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : p 2 = 37) (h3 : p 3 = 43) (h4 : p 4 = 283) : False := by
   have high : p 5 < 299 := by
@@ -35,5 +32,5 @@ theorem p3_5_37_43_283 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 
     change 6753795*p 5 < 6822144*(p 5-1) at z
     have hinc := b.inc (by decide : (4:Fin 8)<5); rw [h4] at hinc
     omega
-  apply b.leaf (C := 6753795) (D := 6822144) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box
+  apply b.leaf (C := 6753795) (D := 6822144) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box284
 end Zelinsky.Eight

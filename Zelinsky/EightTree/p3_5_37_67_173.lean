@@ -1,14 +1,11 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s37
+import Zelinsky.EightJoin
+import Zelinsky.EightLeaf.p3_5_37_67_173_c0
 namespace Zelinsky.Eight
 open Finset
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
-private theorem r179 : Closed 6433005 6538752 179 := by
-  apply close_record _ _ _ [(3, 2), (19, 1), (7837646608891247, 1)] [] (by decide +kernel) (by decide +kernel)
-  · exact List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S37.p3, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S37.p19, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S37.p7837646608891247, List.forall_mem_nil _⟩⟩⟩
-  · decide +kernel
-private theorem box : RangeClosed 6433005 6538752 174 185 := by
+set_option Elab.async false
+private theorem box174 : RangeClosed 6433005 6538752 174 185 := by
   intro t low high hp need
   let ds : List ℕ := [2, 5, 2, 3, 2, 0, 2, 0, 2, 3, 2]
   have mark := Seven.Pilot.valid_sound (ds := ds) (lo := 174) (by decide +kernel) low (show t<174+ds.length from high) hp
@@ -16,7 +13,7 @@ private theorem box : RangeClosed 6433005 6538752 174 185 := by
   let rows : List ℕ := [179]
   have eqn : keys 6433005 6538752 174 ds = rows := by decide +kernel
   rw [eqn] at mem
-  have checked : ∀ r ∈ rows, Closed 6433005 6538752 r := List.forall_mem_cons.mpr ⟨r179, List.forall_mem_nil _⟩
+  have checked : ∀ r ∈ rows, Closed 6433005 6538752 r := List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Lp3_5_37_67_173.r179, List.forall_mem_nil _⟩
   exact checked _ mem
 theorem p3_5_37_67_173 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : p 2 = 37) (h3 : p 3 = 67) (h4 : p 4 = 173) : False := by
   have high : p 5 < 185 := by
@@ -35,5 +32,5 @@ theorem p3_5_37_67_173 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 
     change 6433005*p 5 < 6538752*(p 5-1) at z
     have hinc := b.inc (by decide : (4:Fin 8)<5); rw [h4] at hinc
     omega
-  apply b.leaf (C := 6433005) (D := 6538752) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box
+  apply b.leaf (C := 6433005) (D := 6538752) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box174
 end Zelinsky.Eight

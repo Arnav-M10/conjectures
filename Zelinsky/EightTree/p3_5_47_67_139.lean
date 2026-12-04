@@ -1,10 +1,10 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s47
+import Zelinsky.EightJoin
 namespace Zelinsky.Eight
 open Finset
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
-private theorem box : RangeClosed 6565665 6703488 140 145 := by
+set_option Elab.async false
+private theorem box140 : RangeClosed 6565665 6703488 140 145 := by
   intro t low high hp need
   let ds : List ℕ := [2, 3, 2, 11, 2]
   have mark := Seven.Pilot.valid_sound (ds := ds) (lo := 140) (by decide +kernel) low (show t<140+ds.length from high) hp
@@ -31,5 +31,5 @@ theorem p3_5_47_67_139 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 
     change 6565665*p 5 < 6703488*(p 5-1) at z
     have hinc := b.inc (by decide : (4:Fin 8)<5); rw [h4] at hinc
     omega
-  apply b.leaf (C := 6565665) (D := 6703488) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box
+  apply b.leaf (C := 6565665) (D := 6703488) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box140
 end Zelinsky.Eight

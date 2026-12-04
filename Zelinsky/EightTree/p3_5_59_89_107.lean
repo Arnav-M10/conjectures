@@ -1,14 +1,11 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s59
+import Zelinsky.EightJoin
+import Zelinsky.EightLeaf.p3_5_59_89_107_c0
 namespace Zelinsky.Eight
 open Finset
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
-private theorem r109 : Closed 8427855 8656384 109 := by
-  apply close_record _ _ _ [(3, 2), (37, 1), (2579048970735373, 1)] [] (by decide +kernel) (by decide +kernel)
-  · exact List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p3, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p37, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p2579048970735373, List.forall_mem_nil _⟩⟩⟩
-  · decide +kernel
-private theorem box : RangeClosed 8427855 8656384 108 113 := by
+set_option Elab.async false
+private theorem box108 : RangeClosed 8427855 8656384 108 113 := by
   intro t low high hp need
   let ds : List ℕ := [2, 0, 2, 3, 2]
   have mark := Seven.Pilot.valid_sound (ds := ds) (lo := 108) (by decide +kernel) low (show t<108+ds.length from high) hp
@@ -16,7 +13,7 @@ private theorem box : RangeClosed 8427855 8656384 108 113 := by
   let rows : List ℕ := [109]
   have eqn : keys 8427855 8656384 108 ds = rows := by decide +kernel
   rw [eqn] at mem
-  have checked : ∀ r ∈ rows, Closed 8427855 8656384 r := List.forall_mem_cons.mpr ⟨r109, List.forall_mem_nil _⟩
+  have checked : ∀ r ∈ rows, Closed 8427855 8656384 r := List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Lp3_5_59_89_107.r109, List.forall_mem_nil _⟩
   exact checked _ mem
 theorem p3_5_59_89_107 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : p 2 = 59) (h3 : p 3 = 89) (h4 : p 4 = 107) : False := by
   have high : p 5 < 113 := by
@@ -35,5 +32,5 @@ theorem p3_5_59_89_107 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 
     change 8427855*p 5 < 8656384*(p 5-1) at z
     have hinc := b.inc (by decide : (4:Fin 8)<5); rw [h4] at hinc
     omega
-  apply b.leaf (C := 8427855) (D := 8656384) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box
+  apply b.leaf (C := 8427855) (D := 8656384) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box108
 end Zelinsky.Eight

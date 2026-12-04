@@ -1,5 +1,4 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s37
+import Zelinsky.EightJoin
 namespace Zelinsky.Eight
 open Finset
 set_option maxRecDepth 16000

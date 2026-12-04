@@ -275,7 +275,11 @@ def node(prefix, certs, files):
             cases.append(f"{name_of(child)} b {hs_args}")
             imports.append(name_of(child))
             if len(child) == 5:
-                leaf(child, certs, files)
+                lo_c = bound_lo(child)
+                if lo_c is not None and lo_c < hi_of(child):
+                    leaf_split(child)
+                else:
+                    leaf(child, certs, files)
             else:
                 node(child, certs, files)
     body += f"  have cases : ∀ n ∈ ns, p {idx}=n → False := {mem_list(cases)}\n"
@@ -352,22 +356,15 @@ def emit_sector(p3):
     certs = Certs(cns)
     files = []
     node([3, 5, p3], certs, files)
-    cert_mod = f"Zelinsky.EightCerts.s{p3}"
-    write(CERTS / f"s{p3}.lean",
-          "import Mathlib.Tactic.Primality.Lucas\nimport Mathlib.Tactic.NormNum.Prime\n"
-          f"namespace {cns}\nopen Mathlib.Tactic.Primality\n" + HEADER
-          + "\n".join(certs.lines) + f"end {cns}\n")
+    assert not certs.lines
     for prefix, body, imports in files:
-        imps = ["Zelinsky.EightContext", cert_mod] + [f"Zelinsky.EightTree.{c}" for c in imports]
+        imps = ["Zelinsky.EightJoin"] + [f"Zelinsky.EightTree.{c}" for c in imports]
         text = ("".join(f"import {m}\n" for m in imps)
                 + "namespace Zelinsky.Eight\nopen Finset\n" + HEADER + body + "end Zelinsky.Eight\n")
         write(TREE / f"{name_of(prefix)}.lean", text)
     return len(files), len(certs.lines)
 
 
-if __name__ == "__main__":
-    for p3 in map(int, sys.argv[1:]):
-        print(p3, emit_sector(p3), flush=True)
 
 
 # ---------------------------------------------------------------------------
@@ -461,5 +458,6 @@ def leaf_split(prefix):
     return len(chunks), len(boxes)
 
 
-if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "--split":
-    pass
+if __name__ == "__main__":
+    for p3 in map(int, sys.argv[1:]):
+        print(p3, emit_sector(p3), flush=True)

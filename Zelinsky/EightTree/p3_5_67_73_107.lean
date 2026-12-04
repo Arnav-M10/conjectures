@@ -1,18 +1,11 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s67
+import Zelinsky.EightJoin
+import Zelinsky.EightLeaf.p3_5_67_73_107_c0
 namespace Zelinsky.Eight
 open Finset
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
-private theorem r109 : Closed 7850055 8059392 109 := by
-  apply close_record _ _ _ [(3, 2), (82752804965341033, 1)] [] (by decide +kernel) (by decide +kernel)
-  · exact List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S67.p3, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S67.p82752804965341033, List.forall_mem_nil _⟩⟩
-  · decide +kernel
-private theorem r113 : Closed 7850055 8059392 113 := by
-  apply close_record _ _ _ [(3, 2), (88966997930888477, 1)] [] (by decide +kernel) (by decide +kernel)
-  · exact List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S67.p3, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S67.p88966997930888477, List.forall_mem_nil _⟩⟩
-  · decide +kernel
-private theorem box : RangeClosed 7850055 8059392 108 115 := by
+set_option Elab.async false
+private theorem box108 : RangeClosed 7850055 8059392 108 115 := by
   intro t low high hp need
   let ds : List ℕ := [2, 0, 2, 3, 2, 0, 2]
   have mark := Seven.Pilot.valid_sound (ds := ds) (lo := 108) (by decide +kernel) low (show t<108+ds.length from high) hp
@@ -20,7 +13,7 @@ private theorem box : RangeClosed 7850055 8059392 108 115 := by
   let rows : List ℕ := [109, 113]
   have eqn : keys 7850055 8059392 108 ds = rows := by decide +kernel
   rw [eqn] at mem
-  have checked : ∀ r ∈ rows, Closed 7850055 8059392 r := List.forall_mem_cons.mpr ⟨r109, List.forall_mem_cons.mpr ⟨r113, List.forall_mem_nil _⟩⟩
+  have checked : ∀ r ∈ rows, Closed 7850055 8059392 r := List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Lp3_5_67_73_107.r109, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Lp3_5_67_73_107.r113, List.forall_mem_nil _⟩⟩
   exact checked _ mem
 theorem p3_5_67_73_107 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : p 2 = 67) (h3 : p 3 = 73) (h4 : p 4 = 107) : False := by
   have high : p 5 < 115 := by
@@ -39,5 +32,5 @@ theorem p3_5_67_73_107 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 
     change 7850055*p 5 < 8059392*(p 5-1) at z
     have hinc := b.inc (by decide : (4:Fin 8)<5); rw [h4] at hinc
     omega
-  apply b.leaf (C := 7850055) (D := 8059392) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box
+  apply b.leaf (C := 7850055) (D := 8059392) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box108
 end Zelinsky.Eight

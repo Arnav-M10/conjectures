@@ -1,18 +1,11 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s47
+import Zelinsky.EightJoin
+import Zelinsky.EightLeaf.p3_5_47_59_139_c0
 namespace Zelinsky.Eight
 open Finset
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
-private theorem r149 : Closed 5781705 5890944 149 := by
-  apply close_record _ _ _ [(3, 2), (7, 1), (17, 1), (3583, 1), (195727806023, 1)] [] (by decide +kernel) (by decide +kernel)
-  · exact List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S47.p3, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S47.p7, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S47.p17, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S47.p3583, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S47.p195727806023, List.forall_mem_nil _⟩⟩⟩⟩⟩
-  · decide +kernel
-private theorem r157 : Closed 5781705 5890944 157 := by
-  apply close_record _ _ _ [(3, 2), (92687797962380567, 1)] [] (by decide +kernel) (by decide +kernel)
-  · exact List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S47.p3, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S47.p92687797962380567, List.forall_mem_nil _⟩⟩
-  · decide +kernel
-private theorem box : RangeClosed 5781705 5890944 140 161 := by
+set_option Elab.async false
+private theorem box140 : RangeClosed 5781705 5890944 140 161 := by
   intro t low high hp need
   let ds : List ℕ := [2, 3, 2, 11, 2, 5, 2, 3, 2, 0, 2, 0, 2, 3, 2, 5, 2, 0, 2, 3, 2]
   have mark := Seven.Pilot.valid_sound (ds := ds) (lo := 140) (by decide +kernel) low (show t<140+ds.length from high) hp
@@ -20,7 +13,7 @@ private theorem box : RangeClosed 5781705 5890944 140 161 := by
   let rows : List ℕ := [149, 157]
   have eqn : keys 5781705 5890944 140 ds = rows := by decide +kernel
   rw [eqn] at mem
-  have checked : ∀ r ∈ rows, Closed 5781705 5890944 r := List.forall_mem_cons.mpr ⟨r149, List.forall_mem_cons.mpr ⟨r157, List.forall_mem_nil _⟩⟩
+  have checked : ∀ r ∈ rows, Closed 5781705 5890944 r := List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Lp3_5_47_59_139.r149, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Lp3_5_47_59_139.r157, List.forall_mem_nil _⟩⟩
   exact checked _ mem
 theorem p3_5_47_59_139 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : p 2 = 47) (h3 : p 3 = 59) (h4 : p 4 = 139) : False := by
   have high : p 5 < 161 := by
@@ -39,5 +32,5 @@ theorem p3_5_47_59_139 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 
     change 5781705*p 5 < 5890944*(p 5-1) at z
     have hinc := b.inc (by decide : (4:Fin 8)<5); rw [h4] at hinc
     omega
-  apply b.leaf (C := 5781705) (D := 5890944) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box
+  apply b.leaf (C := 5781705) (D := 5890944) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box140
 end Zelinsky.Eight

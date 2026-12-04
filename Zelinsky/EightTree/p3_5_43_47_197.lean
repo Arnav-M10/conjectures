@@ -1,14 +1,11 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s43
+import Zelinsky.EightJoin
+import Zelinsky.EightLeaf.p3_5_43_47_197_c0
 namespace Zelinsky.Eight
 open Finset
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
-private theorem r199 : Closed 5972055 6058752 199 := by
-  apply close_record _ _ _ [(3, 2), (37, 1), (271, 1), (53699, 1), (294201931, 1)] [] (by decide +kernel) (by decide +kernel)
-  · exact List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S43.p3, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S43.p37, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S43.p271, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S43.p53699, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S43.p294201931, List.forall_mem_nil _⟩⟩⟩⟩⟩
-  · decide +kernel
-private theorem box : RangeClosed 5972055 6058752 198 209 := by
+set_option Elab.async false
+private theorem box198 : RangeClosed 5972055 6058752 198 209 := by
   intro t low high hp need
   let ds : List ℕ := [2, 0, 2, 3, 2, 7, 2, 5, 2, 3, 2]
   have mark := Seven.Pilot.valid_sound (ds := ds) (lo := 198) (by decide +kernel) low (show t<198+ds.length from high) hp
@@ -16,7 +13,7 @@ private theorem box : RangeClosed 5972055 6058752 198 209 := by
   let rows : List ℕ := [199]
   have eqn : keys 5972055 6058752 198 ds = rows := by decide +kernel
   rw [eqn] at mem
-  have checked : ∀ r ∈ rows, Closed 5972055 6058752 r := List.forall_mem_cons.mpr ⟨r199, List.forall_mem_nil _⟩
+  have checked : ∀ r ∈ rows, Closed 5972055 6058752 r := List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Lp3_5_43_47_197.r199, List.forall_mem_nil _⟩
   exact checked _ mem
 theorem p3_5_43_47_197 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : p 2 = 43) (h3 : p 3 = 47) (h4 : p 4 = 197) : False := by
   have high : p 5 < 209 := by
@@ -35,5 +32,5 @@ theorem p3_5_43_47_197 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 
     change 5972055*p 5 < 6058752*(p 5-1) at z
     have hinc := b.inc (by decide : (4:Fin 8)<5); rw [h4] at hinc
     omega
-  apply b.leaf (C := 5972055) (D := 6058752) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box
+  apply b.leaf (C := 5972055) (D := 6058752) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box198
 end Zelinsky.Eight

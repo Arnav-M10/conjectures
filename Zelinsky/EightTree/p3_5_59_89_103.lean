@@ -1,22 +1,11 @@
-import Zelinsky.EightContext
-import Zelinsky.EightCerts.s59
+import Zelinsky.EightJoin
+import Zelinsky.EightLeaf.p3_5_59_89_103_c0
 namespace Zelinsky.Eight
 open Finset
 set_option maxRecDepth 16000
 set_option maxHeartbeats 4000000
-private theorem r107 : Closed 8112795 8329728 107 := by
-  apply close_record _ _ _ [(3, 2), (70124023, 1), (1214455573, 1)] [] (by decide +kernel) (by decide +kernel)
-  · exact List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p3, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p70124023, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p1214455573, List.forall_mem_nil _⟩⟩⟩
-  · decide +kernel
-private theorem r109 : Closed 8112795 8329728 109 := by
-  apply close_record _ _ _ [(3, 2), (31, 1), (379, 1), (12967, 1), (580187879, 1)] [] (by decide +kernel) (by decide +kernel)
-  · exact List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p3, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p31, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p379, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p12967, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p580187879, List.forall_mem_nil _⟩⟩⟩⟩⟩
-  · decide +kernel
-private theorem r113 : Closed 8112795 8329728 113 := by
-  apply close_record _ _ _ [(3, 2), (22303, 1), (4260808293991, 1)] [] (by decide +kernel) (by decide +kernel)
-  · exact List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p3, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p22303, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Certs.S59.p4260808293991, List.forall_mem_nil _⟩⟩⟩
-  · decide +kernel
-private theorem box : RangeClosed 8112795 8329728 104 115 := by
+set_option Elab.async false
+private theorem box104 : RangeClosed 8112795 8329728 104 115 := by
   intro t low high hp need
   let ds : List ℕ := [2, 3, 2, 0, 2, 0, 2, 3, 2, 0, 2]
   have mark := Seven.Pilot.valid_sound (ds := ds) (lo := 104) (by decide +kernel) low (show t<104+ds.length from high) hp
@@ -24,7 +13,7 @@ private theorem box : RangeClosed 8112795 8329728 104 115 := by
   let rows : List ℕ := [107, 109, 113]
   have eqn : keys 8112795 8329728 104 ds = rows := by decide +kernel
   rw [eqn] at mem
-  have checked : ∀ r ∈ rows, Closed 8112795 8329728 r := List.forall_mem_cons.mpr ⟨r107, List.forall_mem_cons.mpr ⟨r109, List.forall_mem_cons.mpr ⟨r113, List.forall_mem_nil _⟩⟩⟩
+  have checked : ∀ r ∈ rows, Closed 8112795 8329728 r := List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Lp3_5_59_89_103.r107, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Lp3_5_59_89_103.r109, List.forall_mem_cons.mpr ⟨Zelinsky.Eight.Lp3_5_59_89_103.r113, List.forall_mem_nil _⟩⟩⟩
   exact checked _ mem
 theorem p3_5_59_89_103 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : p 2 = 59) (h3 : p 3 = 89) (h4 : p 4 = 103) : False := by
   have high : p 5 < 115 := by
@@ -43,5 +32,5 @@ theorem p3_5_59_89_103 {p : Powers 7} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 
     change 8112795*p 5 < 8329728*(p 5-1) at z
     have hinc := b.inc (by decide : (4:Fin 8)<5); rw [h4] at hinc
     omega
-  apply b.leaf (C := 8112795) (D := 8329728) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box
+  apply b.leaf (C := 8112795) (D := 8329728) (by rw [h0,h1,h2,h3,h4]) (by rw [h0,h1,h2,h3,h4]) low high box104
 end Zelinsky.Eight
