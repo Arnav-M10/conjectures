@@ -1,3 +1,7 @@
 /.lake
 __pycache__/
 .DS_Store
+# Generated sector-19 certificates (about 830 MB); regenerate with
+# scripts/build_sector19_upper.sh and check against scripts/sector19_upper.sha256
+/Zelinsky/EightTree/p3_5_19_*
+/Zelinsky/EightLeaf/p3_5_19_*
