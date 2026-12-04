@@ -19,4 +19,4 @@ name = "PermutationPacking"
 
 [[lean_lib]]
 name = "Zelinsky"
-globs = ["Zelinsky", "Zelinsky.SevenPrimes", "Zelinsky.FermatTail"]
+globs = ["Zelinsky", "Zelinsky.SevenPrimes", "Zelinsky.FermatTail", "Zelinsky.EightContext", "Zelinsky.EightTree.+", "Zelinsky.EightThirdLarge", "Zelinsky.EightJoin", "Zelinsky.EightLeaf.+"]
