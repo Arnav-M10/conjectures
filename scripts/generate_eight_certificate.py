@@ -415,6 +415,7 @@ def leaf_split(prefix):
     ns = f"Zelinsky.Eight.L{nm}"
     chunk_mods = []
     where = {}
+    chunk_of = {}
     for ci, ts in enumerate(chunks):
         certs = Certs(f"{ns}.C{ci}")
         recs = []
@@ -438,6 +439,7 @@ def leaf_split(prefix):
                 f"  · exact {mem_list(primes)}\n"
                 f"  · decide +kernel\n")
             where[t] = f"{ns}.r{t}"
+            chunk_of[t] = ci
         mod = f"Zelinsky.EightLeaf.{nm}_c{ci}"
         chunk_mods.append(mod)
         text = ("import Zelinsky.EightContext\nimport Mathlib.Tactic.Primality.Lucas\n"
@@ -467,16 +469,42 @@ def leaf_split(prefix):
             f"  rw [eqn] at mem\n"
             f"  have checked : ∀ r ∈ rows, Closed {C} {D} r := {mem_list([where[t] for t in rs])}\n"
             f"  exact checked _ mem\n")
-    # join chain
-    joined = f"box{boxes[0][0]}"
-    for a, b_, _, _ in boxes[1:]:
-        joined = f"(join {joined} box{a})"
     hs = ",".join(f"h{i}" for i in range(5))
+    GB = 16
+    if len(boxes) <= GB:
+        joined = f"box{boxes[0][0]}"
+        for a, b_, _, _ in boxes[1:]:
+            joined = f"(join {joined} box{a})"
+        imps = ["Zelinsky.EightJoin"] + chunk_mods
+        pre = "".join(out)
+    else:
+        # group boxes into separate modules that import only their own record chunks
+        gnames = []
+        for gi in range(0, len(boxes), GB):
+            grp = boxes[gi:gi + GB]
+            k = gi // GB
+            gout = out[gi:gi + GB]
+            need_chunks = sorted({chunk_of[t] for _, _, _, rs in grp for t in rs})
+            j = f"box{grp[0][0]}"
+            for a, b_, _, _ in grp[1:]:
+                j = f"(join {j} box{a})"
+            gname = f"{nm}_b{k}"
+            gtext = ("import Zelinsky.EightJoin\n" + "".join(f"import {chunk_mods[c]}\n" for c in need_chunks)
+                     + "namespace Zelinsky.Eight\nopen Finset\n" + HEADER + "set_option Elab.async false\n"
+                     + f"namespace L{nm}\n" + "".join(gout)
+                     + f"theorem b{k} : RangeClosed {C} {D} {grp[0][0]} {grp[-1][1]} := {j}\n"
+                     + f"end L{nm}\nend Zelinsky.Eight\n")
+            (LEAF / f"{gname}.lean").write_text(gtext)
+            gnames.append((f"Zelinsky.EightLeaf.{gname}", f"L{nm}.b{k}"))
+        joined = gnames[0][1]
+        for _, g in gnames[1:]:
+            joined = f"(join {joined} {g})"
+        imps = ["Zelinsky.EightJoin"] + [m for m, _ in gnames]
+        pre = ""
     main = (sig(prefix) + high_block(prefix, 5, hi) + low
             + f"  apply b.leaf (C := {C}) (D := {D}) (by rw [{hs}]) (by rw [{hs}]) low high {joined}\n")
-    imps = ["Zelinsky.EightJoin"] + chunk_mods
     text = ("".join(f"import {m}\n" for m in imps) + "namespace Zelinsky.Eight\nopen Finset\n" + HEADER
-            + "set_option Elab.async false\n" + "".join(out) + main + "end Zelinsky.Eight\n")
+            + "set_option Elab.async false\n" + pre + main + "end Zelinsky.Eight\n")
     (TREE / f"{nm}.lean").write_text(text)
     return len(chunks), len(boxes)
 
