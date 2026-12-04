@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    # Weekly full rebuild from scratch, ignoring the build cache.
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -23,6 +26,17 @@ jobs:
           test: false
           lint: false
           use-mathlib-cache: true
+
+      - name: Restore compiled project files
+        # Lake rechecks any module whose source or imports changed, so a stale
+        # cache can only skip work, never skip a check. The weekly scheduled
+        # run starts from scratch.
+        if: github.event_name != 'schedule'
+        uses: actions/cache@v4
+        with:
+          path: .lake/build
+          key: lake-build-${{ hashFiles('lean-toolchain', 'lake-manifest.json', 'lakefile.toml', '**/*.lean') }}
+          restore-keys: lake-build-
 
       - name: Build default targets (all theorems through seven primes)
         run: lake build
