@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 export PROCS=${PROCS:-$(nproc)}
 log() { printf '\n== %s  %s\n' "$(date +%H:%M:%S)" "$*"; }
 
+[ -f "$HOME/.elan/env" ] && source "$HOME/.elan/env"
 if ! command -v lake >/dev/null; then
   log "installing elan (Lean toolchain manager)"
   curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
