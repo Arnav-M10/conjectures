@@ -19,7 +19,7 @@ name = "PermutationPacking"
 
 [[lean_lib]]
 name = "Zelinsky"
-globs = ["Zelinsky", "Zelinsky.SevenPrimes", "Zelinsky.FermatTail", "Zelinsky.EightContext", "Zelinsky.EightTree.+", "Zelinsky.EightThirdLarge", "Zelinsky.EightJoin", "Zelinsky.EightLeaf.+", "Zelinsky.EightPacked"]
+globs = ["Zelinsky", "Zelinsky.SevenPrimes", "Zelinsky.FermatTail", "Zelinsky.EightContext", "Zelinsky.EightTree.+", "Zelinsky.EightThirdLarge", "Zelinsky.EightThirdSmall", "Zelinsky.EightJoin", "Zelinsky.EightLeaf.+", "Zelinsky.EightPacked"]
 
 # Large certificate assemblies whose generated modules are not stored in git.
 # Build locally with scripts/build_sector19_upper.sh; not part of CI.
