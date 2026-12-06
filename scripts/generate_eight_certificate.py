@@ -629,7 +629,13 @@ def record(C, D, t):
 
 
 def packed_record(C, D, t):
-    """`[k, q₁, e₁, …, m, d₁, …, d_m, c₁, …]` with Lucas certificates for factors >= 2^16."""
+    """`[k, q₁, e₁, …, m, d₁, …, d_m, c₁, …]` with Lucas certificates for factors >= 2^16.
+    A composite `t` (all of whose factors divide `G`, so `scan` does not skip it) gets the
+    record `[t, d]` with a proper divisor `d` instead (`Packed.compositeOK`)."""
+    if not is_prime(t):
+        d = smallest_factor(t)
+        assert d is not None and 1 < d < t and t % d == 0
+        return pack([t, d])
     fs, wit = record(C, D, t)
     table = Table()
     for q, _ in fs:

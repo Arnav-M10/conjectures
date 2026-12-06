@@ -10,7 +10,8 @@ admissible sixth prime `t` in `[lo, hi)` has no prime tail.
 The checker `scan` runs over the odd `t` in a range. A position is skipped when
 `gcd t G` is a proper divisor of `t` (so `t` is composite; nothing is assumed about `G`)
 or when the gcd condition `need` fails. Every other position consumes the next record,
-which names its position `t` and gives a factorization of `B*P - A*3` with a small divisor
+which names its position `t` and either gives a proper divisor of `t` (when all prime
+factors of `t` divide `G`, so the gcd skip cannot fire) or gives a factorization of `B*P - A*3` with a small divisor
 of each surviving integer pair, exactly as in `close_record`. Records are packed into
 natural-number literals and decoded by the kernel; the decoder needs no proof, since
 soundness is stated for whatever list it returns.
@@ -156,6 +157,23 @@ theorem recordLocal_sound {C D t : ℕ} {r : List ℕ} (h : recordLocal C D t r 
         exact recordOK_sound (certs_sound (by simp) hc) h
       · contradiction
 
+/-- A composite record `[d]`: a proper divisor of `t`, so `t` is not prime and needs no
+closing. Used when every prime factor of `t` divides `G`, so the gcd skip does not fire. -/
+def compositeOK (t : ℕ) : List ℕ → Bool
+  | [d] => decide (1 < d) && decide (d < t) && t % d == 0
+  | _ => false
+
+theorem compositeOK_sound {t : ℕ} {r : List ℕ} (h : compositeOK t r = true) : ¬ t.Prime := by
+  match r with
+  | [d] =>
+    simp only [compositeOK, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+    obtain ⟨⟨h1, h2⟩, h3⟩ := h
+    intro hp
+    have := (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero h3)
+    omega
+  | [] => simp [compositeOK] at h
+  | _ :: _ :: _ => simp [compositeOK] at h
+
 /-! ## Range scan -/
 
 def scan (C D G : ℕ) : ℕ → ℕ → List ℕ → Bool
@@ -166,7 +184,9 @@ def scan (C D G : ℕ) : ℕ → ℕ → List ℕ → Bool
     else
       match recs with
       | r :: rs =>
-        (unpack r).headD 0 == t && recordLocal C D ((unpack r).headD 0) (unpack r).tail &&
+        (unpack r).headD 0 == t &&
+          (recordLocal C D ((unpack r).headD 0) (unpack r).tail ||
+            compositeOK ((unpack r).headD 0) (unpack r).tail) &&
           scan C D G n (t+2) rs
       | [] => false
 
@@ -208,9 +228,10 @@ theorem scan_sound {C D G : ℕ} :
       · exact absurd (Nat.mod_eq_zero_of_dvd hn) hc
     · match recs, h with
       | r :: rs, h =>
-        simp only [Bool.and_eq_true, beq_iff_eq] at h
-        obtain ⟨⟨e, hr⟩, hs⟩ := h
-        exact finish (fun _ _ => e ▸ recordLocal_sound hr) (rest hs)
+        simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+        obtain ⟨⟨e, hr | hr⟩, hs⟩ := h
+        · exact finish (fun _ _ => e ▸ recordLocal_sound hr) (rest hs)
+        · exact finish (fun hp _ => absurd (e ▸ hp) (compositeOK_sound hr)) (rest hs)
 
 /-- An even left endpoint adds no prime. -/
 theorem RangeClosed.even_left {C D lo hi : ℕ} (h : RangeClosed C D (lo + 1) hi) (h4 : 4 ≤ lo)
