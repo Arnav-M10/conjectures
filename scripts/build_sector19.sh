@@ -5,7 +5,8 @@
 # Every live fourth prime 97 <= p4 < 478 is closed by packed certificates
 # (Zelinsky/EightPacked.lean). The older route for p4 >= 107 is scripts/build_sector19_upper.sh.
 #
-# Needs git, curl, python3 and GNU coreutils `factor`. Generated modules are not stored in
+# Needs git, curl, python3 and PARI/GP (`gp`, installed below via apt if missing; GNU
+# coreutils `factor` is the fallback but can stall for days on hard semiprimes). Generated modules are not stored in
 # git. Expect roughly 25 GB of disk; each Lean process stays under about 1 GB.
 # Rerunning is safe: packed generation skips finished leaves and Lake skips built modules.
 set -euo pipefail
@@ -21,6 +22,12 @@ if ! command -v lake >/dev/null; then
   # shellcheck disable=SC1091
   source "$HOME/.elan/env"
 fi
+
+if ! command -v gp >/dev/null && command -v apt-get >/dev/null && [ "$(id -u)" = 0 ]; then
+  log "installing PARI/GP (factoring)"
+  apt-get install -y -q pari-gp >/dev/null || { apt-get update -q >/dev/null && apt-get install -y -q pari-gp >/dev/null; }
+fi
+command -v gp >/dev/null || echo "warning: gp not found, falling back to GNU factor (may stall)"
 
 log "fetching the prebuilt Mathlib cache"
 lake exe cache get

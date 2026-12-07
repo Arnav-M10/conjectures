@@ -50,14 +50,27 @@ _fcache = {}
 
 
 FACTOR = "gfactor" if shutil.which("gfactor") else "factor"  # GNU coreutils factor
+# PARI/GP (MPQS/ECM) when available: GNU factor can stall for days on a product of two
+# large primes. Either tool only *finds* factors; every claim is rechecked by the kernel.
+GP = shutil.which("gp")
+GP_F = ('F(n)=my(f=factor(n),s=Str(n,":"));'
+        'for(i=1,#f~,for(j=1,f[i,2],s=Str(s," ",f[i,1])));print(s);')
+
+
+def _factor_run(chunk):
+    if GP:
+        src = GP_F + "\n" + "".join(f"F({n})\n" for n in chunk) + "quit\n"
+        return subprocess.run([GP, "-q", "-f", "-D", "parisizemax=2G"], input=src,
+                              capture_output=True, text=True, check=True).stdout
+    return subprocess.run([FACTOR], input="\n".join(map(str, chunk)) + "\n",
+                          capture_output=True, text=True, check=True).stdout
 
 
 def factor_batch(ns):
     todo = sorted({n for n in ns if n not in _fcache and n > 1})
     for i in range(0, len(todo), 2000):
         chunk = todo[i:i + 2000]
-        out = subprocess.run([FACTOR], input="\n".join(map(str, chunk)) + "\n",
-                             capture_output=True, text=True, check=True).stdout
+        out = _factor_run(chunk)
         for line in out.splitlines():
             n, rest = line.split(":")
             fs = {}
