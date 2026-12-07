@@ -732,11 +732,16 @@ def leaf_tree(prefix, leaf_mod="EightPackLeaf"):
     nmods = (len(pieces) + PIECES_PER_MOD - 1) // PIECES_PER_MOD
     assert all(leaf_mod_done(prefix, k) for k in range(nmods))
     names = [f"Packed.L{nm}.r{a}" for a, _ in pieces]
-    joined = names[0]
-    for x in names[1:]:
-        joined = f"(join {joined} {x})"
     end = s0 + 2 * total
-    box = f"(Packed.RangeClosed.mono {joined} le_rfl (by norm_num : {hi} ≤ {end}))"
+    if not names:
+        # no odd position: the range is [lo, lo + 1) with lo even, so it holds no prime
+        assert s0 == lo + 1 and hi == lo + 1
+        box = "(fun t l h _ _ => absurd h (by omega))"
+    else:
+        joined = names[0]
+        for x in names[1:]:
+            joined = f"(join {joined} {x})"
+        box = f"(Packed.RangeClosed.mono {joined} le_rfl (by norm_num : {hi} ≤ {end}))"
     if s0 != lo:
         box = f"(Packed.RangeClosed.even_left {box} (by norm_num) (by norm_num))"
     hs = ",".join(f"h{i}" for i in range(5))
@@ -744,6 +749,8 @@ def leaf_tree(prefix, leaf_mod="EightPackLeaf"):
             + f"  apply b.leaf (C := {C}) (D := {D}) (by rw [{hs}]) (by rw [{hs}]) low high\n"
             + f"  exact {box}\n")
     imps = ["Zelinsky.EightJoin"] + [f"Zelinsky.{leaf_mod}.{nm}_m{k}" for k in range(nmods)]
+    if nmods == 0:
+        imps.append("Zelinsky.EightPacked")
     text = ("".join(f"import {m}\n" for m in imps) + "namespace Zelinsky.Eight\nopen Finset\n" + HEADER
             + "set_option Elab.async false\n" + main + "end Zelinsky.Eight\n")
     PACK_TREE.mkdir(parents=True, exist_ok=True)
