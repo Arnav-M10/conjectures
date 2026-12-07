@@ -54,14 +54,31 @@ FACTOR = "gfactor" if shutil.which("gfactor") else "factor"  # GNU coreutils fac
 # large primes. Either tool only *finds* factors; every claim is rechecked by the kernel.
 GP = shutil.which("gp")
 GP_F = ('F(n)=my(f=factor(n),s=Str(n,":"));'
-        'for(i=1,#f~,for(j=1,f[i,2],s=Str(s," ",f[i,1])));print(s);')
+        'for(i=1,#f~,for(j=1,f[i,2],s=Str(s," ",f[i,1])));print(s);fileflush();')
+_gp = [None, None]  # (pid, process): one persistent gp per worker process
+
+
+def _gp_proc():
+    if _gp[0] != os.getpid() or _gp[1].poll() is not None:
+        pr = subprocess.Popen([GP, "-q", "-f", "-D", "parisizemax=2G"], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, text=True, bufsize=1)
+        pr.stdin.write(GP_F + "\n")
+        pr.stdin.flush()
+        _gp[0], _gp[1] = os.getpid(), pr
+    return _gp[1]
 
 
 def _factor_run(chunk):
     if GP:
-        src = GP_F + "\n" + "".join(f"F({n})\n" for n in chunk) + "quit\n"
-        return subprocess.run([GP, "-q", "-f", "-D", "parisizemax=2G"], input=src,
-                              capture_output=True, text=True, check=True).stdout
+        pr = _gp_proc()
+        out = []
+        for n in chunk:  # one line in, one line out: no pipe deadlock
+            pr.stdin.write(f"F({n})\n")
+            pr.stdin.flush()
+            line = pr.stdout.readline()
+            assert line.startswith(f"{n}:"), (n, line)
+            out.append(line)
+        return "".join(out)
     return subprocess.run([FACTOR], input="\n".join(map(str, chunk)) + "\n",
                           capture_output=True, text=True, check=True).stdout
 
@@ -656,10 +673,11 @@ def packed_record(C, D, t):
     return pack([t, len(fs)] + [x for f in fs for x in f] + [len(wit)] + wit + table.rows)
 
 
-def leaf_packed(prefix, tree_mod="EightPackTree", leaf_mod="EightPackLeaf"):
-    PACK_LEAF.mkdir(parents=True, exist_ok=True)
-    PACK_TREE.mkdir(parents=True, exist_ok=True)
-    nm = name_of(prefix)
+MOD_END = "end Zelinsky.Eight.Packed\n"
+
+
+def leaf_plan(prefix):
+    """Constants and 512-position pieces of a packed leaf."""
     C = prod(prefix)
     D = 2 * prod(p - 1 for p in prefix)
     lo, low = low_block(prefix, 5)
@@ -668,32 +686,52 @@ def leaf_packed(prefix, tree_mod="EightPackTree", leaf_mod="EightPackLeaf"):
     s0 = lo if lo % 2 else lo + 1
     assert s0 >= 3 and (s0 == lo or lo >= 4)
     total = (hi - s0 + 1) // 2
-    pieces = []
-    for k in range(0, total, PIECE):
-        a = s0 + 2 * k
-        n = min(PIECE, total - k)
-        pieces.append((a, n))
-    # factor everything for this leaf at once
-    allrows = [scan_rows(C, D, a, n) for a, n in pieces]
+    pieces = [(s0 + 2 * k, min(PIECE, total - k)) for k in range(0, total, PIECE)]
+    return C, D, lo, low, hi, s0, total, pieces
+
+
+def leaf_mod_path(prefix, k):
+    return PACK_LEAF / f"{name_of(prefix)}_m{k}.lean"
+
+
+def leaf_mod_done(prefix, k):
+    f = leaf_mod_path(prefix, k)
+    return f.exists() and f.read_text().endswith(MOD_END)
+
+
+def leaf_module(prefix, k):
+    """Write module `k` (pieces 64k .. 64k+63) of a packed leaf; atomic, skipped when done."""
+    if leaf_mod_done(prefix, k):
+        return
+    nm = name_of(prefix)
+    C, D, lo, low, hi, s0, total, pieces = leaf_plan(prefix)
+    part = pieces[k * PIECES_PER_MOD:(k + 1) * PIECES_PER_MOD]
+    allrows = [scan_rows(C, D, a, n) for a, n in part]
     factor_batch([D * (t - 1) * C * t - (D * (t - 1) - C * t) * 3 for rs in allrows for t in rs])
-    mods = []
-    for mi in range(0, len(pieces), PIECES_PER_MOD):
-        thms = []
-        for (a, n), rs in zip(pieces[mi:mi + PIECES_PER_MOD], allrows[mi:mi + PIECES_PER_MOD]):
-            recs = [packed_record(C, D, t) for t in rs]
-            thms.append(
-                f"theorem r{a} : RangeClosed {C} {D} {a} ({a} + 2*{n}) :=\n"
-                f"  scan_sound (by norm_num) (by norm_num) (by decide +kernel :\n"
-                f"    scan {C} {D} G {n} {a}\n      {recs} = true)\n")
-        k = mi // PIECES_PER_MOD
-        mod = f"{nm}_m{k}"
-        text = ("import Zelinsky.EightPacked\nnamespace Zelinsky.Eight.Packed\n" + HEADER
-                + "set_option Elab.async false\n" + f"namespace L{nm}\n" + "\n".join(thms)
-                + f"end L{nm}\nend Zelinsky.Eight.Packed\n")
-        (PACK_LEAF / f"{mod}.lean").write_text(text)
-        mods.append((f"Zelinsky.{leaf_mod}.{mod}", [a for a, _ in pieces[mi:mi + PIECES_PER_MOD]]))
-    # join all pieces: [s0, s0 + 2*total) covers [lo, hi)
-    names = [f"Packed.L{nm}.r{a}" for _, as_ in mods for a in as_]
+    thms = []
+    for (a, n), rs in zip(part, allrows):
+        recs = [packed_record(C, D, t) for t in rs]
+        thms.append(
+            f"theorem r{a} : RangeClosed {C} {D} {a} ({a} + 2*{n}) :=\n"
+            f"  scan_sound (by norm_num) (by norm_num) (by decide +kernel :\n"
+            f"    scan {C} {D} G {n} {a}\n      {recs} = true)\n")
+    text = ("import Zelinsky.EightPacked\nnamespace Zelinsky.Eight.Packed\n" + HEADER
+            + "set_option Elab.async false\n" + f"namespace L{nm}\n" + "\n".join(thms)
+            + f"end L{nm}\n" + MOD_END)
+    PACK_LEAF.mkdir(parents=True, exist_ok=True)
+    tmp = leaf_mod_path(prefix, k).with_suffix(f".tmp{os.getpid()}")
+    tmp.write_text(text)
+    os.replace(tmp, leaf_mod_path(prefix, k))
+    _fcache.clear()
+
+
+def leaf_tree(prefix, leaf_mod="EightPackLeaf"):
+    """The leaf's tree file joining its modules; written last, so it marks the leaf complete."""
+    nm = name_of(prefix)
+    C, D, lo, low, hi, s0, total, pieces = leaf_plan(prefix)
+    nmods = (len(pieces) + PIECES_PER_MOD - 1) // PIECES_PER_MOD
+    assert all(leaf_mod_done(prefix, k) for k in range(nmods))
+    names = [f"Packed.L{nm}.r{a}" for a, _ in pieces]
     joined = names[0]
     for x in names[1:]:
         joined = f"(join {joined} {x})"
@@ -705,11 +743,19 @@ def leaf_packed(prefix, tree_mod="EightPackTree", leaf_mod="EightPackLeaf"):
     main = (sig(prefix) + high_block(prefix, 5, hi) + low
             + f"  apply b.leaf (C := {C}) (D := {D}) (by rw [{hs}]) (by rw [{hs}]) low high\n"
             + f"  exact {box}\n")
-    imps = ["Zelinsky.EightJoin"] + [m for m, _ in mods]
+    imps = ["Zelinsky.EightJoin"] + [f"Zelinsky.{leaf_mod}.{nm}_m{k}" for k in range(nmods)]
     text = ("".join(f"import {m}\n" for m in imps) + "namespace Zelinsky.Eight\nopen Finset\n" + HEADER
             + "set_option Elab.async false\n" + main + "end Zelinsky.Eight\n")
+    PACK_TREE.mkdir(parents=True, exist_ok=True)
     (PACK_TREE / f"{nm}.lean").write_text(text)
-    return len(mods), len(pieces)
+    return nmods, len(pieces)
+
+
+def leaf_packed(prefix):
+    C, D, lo, low, hi, s0, total, pieces = leaf_plan(prefix)
+    for k in range((len(pieces) + PIECES_PER_MOD - 1) // PIECES_PER_MOD):
+        leaf_module(prefix, k)
+    return leaf_tree(prefix)
 
 
 def emit_branch(prefix):
@@ -778,17 +824,15 @@ end Zelinsky.Eight
 
 
 
-def _leaf_packed_job(prefix):
-    # the leaf's tree file is written last, so its presence means the leaf is complete
-    if (PACK_TREE / f"{name_of(prefix)}.lean").exists():
-        return prefix, None
-    return prefix, leaf_packed(prefix)
+def _module_job(job):
+    prefix, k = job
+    leaf_module(prefix, k)
+    return job
 
 
-def emit_branch_packed(prefix, procs=int(os.environ.get("PROCS", "8"))):
-    """Packed version of `emit_branch`: nodes in EightPackTree, heavy leaves generated in parallel."""
+def branch_leaves(prefix):
+    """Write the tree nodes of a branch (3, 5, p3, p4); return its heavy leaves."""
     global PACKED
-    import multiprocessing as mp
     PACK_TREE.mkdir(parents=True, exist_ok=True)
     PACKED = []
     certs = Certs(f"Zelinsky.Eight.Certs.B{'_'.join(map(str, prefix))}")
@@ -801,19 +845,43 @@ def emit_branch_packed(prefix, procs=int(os.environ.get("PROCS", "8"))):
         text = ("".join(f"import {m}\n" for m in imps)
                 + "namespace Zelinsky.Eight\nopen Finset\n" + HEADER + body + "end Zelinsky.Eight\n")
         write(PACK_TREE / f"{name_of(pre)}.lean", text)
-    # largest leaves first, so the pool stays busy
-    leaves.sort(key=lambda c: -(hi_of(c) - bound_lo(c)))
-    # ProcessPoolExecutor fails loudly if a worker dies (mp.Pool would hang); rerunning resumes
+    return leaves
+
+
+def emit_packed(prefixes, procs=int(os.environ.get("PROCS", "8"))):
+    """Packed subtrees for several branches. The unit of parallel work is one leaf module
+    (64 pieces), pooled across all leaves of all branches, so no giant leaf runs serially.
+    Rerunning resumes: finished modules and leaves are skipped."""
+    import multiprocessing as mp
     from concurrent.futures import ProcessPoolExecutor, as_completed
+    leaves = [c for pre in prefixes for c in branch_leaves(pre)]
+    todo = [c for c in leaves if not (PACK_TREE / f"{name_of(c)}.lean").exists()]
+    jobs, left = [], {}
+    for c in todo:
+        n = (len(leaf_plan(c)[7]) + PIECES_PER_MOD - 1) // PIECES_PER_MOD
+        ks = [k for k in range(n) if not leaf_mod_done(c, k)]
+        left[tuple(c)] = len(ks)
+        jobs += [(c, k) for k in ks]
+    print(f"  {len(leaves)} leaves, {len(todo)} unfinished, {len(jobs)} modules to generate",
+          flush=True)
+    for c in todo:
+        if left[tuple(c)] == 0:
+            leaf_tree(c)
     done = 0
     with ProcessPoolExecutor(procs, mp_context=mp.get_context("fork")) as ex:
-        for fut in as_completed([ex.submit(_leaf_packed_job, c) for c in leaves]):
-            fut.result()
+        for fut in as_completed([ex.submit(_module_job, j) for j in jobs]):
+            c, k = fut.result()
+            left[tuple(c)] -= 1
+            if left[tuple(c)] == 0:
+                leaf_tree(c)
             done += 1
-            if done % 50 == 0 or done == len(leaves):
-                print(f"  leaves {done}/{len(leaves)}", flush=True)
-    return len(files), len(leaves)
+            if done % 100 == 0 or done == len(jobs):
+                print(f"  modules {done}/{len(jobs)}", flush=True)
+    return len(leaves)
 
+
+def emit_branch_packed(prefix, procs=int(os.environ.get("PROCS", "8"))):
+    return emit_packed([prefix], procs)
 
 
 def emit_sector19():
@@ -893,8 +961,8 @@ if __name__ == "__main__":
     elif sys.argv[1] == "--packed":
         # --packed P3 P4 ...: packed subtrees for the prefixes (3, 5, P3, P4)
         p3 = int(sys.argv[2])
-        for p4 in map(int, sys.argv[3:]):
-            print(p3, p4, emit_branch_packed([3, 5, p3, p4]), flush=True)
+        print(p3, "leaves", emit_packed([[3, 5, p3, p4] for p4 in map(int, sys.argv[3:])]),
+              flush=True)
     elif sys.argv[1] == "--upper":
         # --upper P3 LO: print the live fourth primes and write the assembly file
         p3, lo = int(sys.argv[2]), int(sys.argv[3])
