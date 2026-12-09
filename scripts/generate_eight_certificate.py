@@ -290,12 +290,17 @@ def node(prefix, certs, files):
         return
     ds = sieve_list(lo, hi)
     ns = [lo + i for i, d in enumerate(ds) if d == 0]
+    if len(ds) <= 4000:
+        hlen = f"(show p {idx} < {lo}+ds.length from high)"
+    else:
+        # elaborating ds.length on a long literal exceeds maxRecDepth; check it in the kernel
+        hlen = f"(high.trans_eq (by decide +kernel : ({hi}:ℕ) = {lo}+ds.length))"
     body += (
         f"  let ds : List ℕ := {ds}\n"
         f"  let ns : List ℕ := {ns}\n"
         f"  have mem : p {idx} ∈ ns := by\n"
         f"    have h := mem_primesIn (ds := ds) (lo := {lo}) (by decide +kernel) low "
-        f"(show p {idx} < {lo}+ds.length from high) (b.prime {idx})\n"
+        f"{hlen} (b.prime {idx})\n"
         f"    have eqn : primesIn {lo} ds = ns := by decide +kernel\n"
         f"    rwa [eqn] at h\n")
     hs_args = " ".join(f"h{i}" for i in range(idx))
