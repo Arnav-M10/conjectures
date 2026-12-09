@@ -738,9 +738,19 @@ def leaf_tree(prefix, leaf_mod="EightPackLeaf"):
         assert s0 == lo + 1 and hi == lo + 1
         box = "(fun t l h _ _ => absurd h (by omega))"
     else:
-        joined = names[0]
-        for x in names[1:]:
-            joined = f"(join {joined} {x})"
+        if len(names) <= 12000:
+            joined = names[0]
+            for x in names[1:]:
+                joined = f"(join {joined} {x})"
+        else:
+            # a left-nested chain this long exceeds maxRecDepth; join as a balanced
+            # tree of depth log2(#pieces) instead (smaller leaves keep their old text)
+            def bal(xs):
+                if len(xs) == 1:
+                    return xs[0]
+                m = len(xs) // 2
+                return f"(join {bal(xs[:m])} {bal(xs[m:])})"
+            joined = bal(names)
         box = f"(Packed.RangeClosed.mono {joined} le_rfl (by norm_num : {hi} ≤ {end}))"
     if s0 != lo:
         box = f"(Packed.RangeClosed.even_left {box} (by norm_num) (by norm_num))"
@@ -752,7 +762,9 @@ def leaf_tree(prefix, leaf_mod="EightPackLeaf"):
     if nmods == 0:
         imps.append("Zelinsky.EightPacked")
     text = ("".join(f"import {m}\n" for m in imps) + "namespace Zelinsky.Eight\nopen Finset\n" + HEADER
-            + "set_option Elab.async false\n" + main + "end Zelinsky.Eight\n")
+            + "set_option Elab.async false\n"
+            + ("set_option maxHeartbeats 0\n" if len(names) > 12000 else "") + main
+            + "end Zelinsky.Eight\n")
     PACK_TREE.mkdir(parents=True, exist_ok=True)
     (PACK_TREE / f"{nm}.lean").write_text(text)
     return nmods, len(pieces)
