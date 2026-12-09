@@ -874,7 +874,9 @@ def emit_packed(prefixes, procs=int(os.environ.get("PROCS", "8"))):
     import multiprocessing as mp
     from concurrent.futures import ProcessPoolExecutor, as_completed
     leaves = [c for pre in prefixes for c in branch_leaves(pre)]
-    todo = [c for c in leaves if not (PACK_TREE / f"{name_of(c)}.lean").exists()]
+    # every leaf is revisited: finished modules are skipped, and tree files are cheap to
+    # rewrite (identical text does not trigger a rebuild), so generator fixes reach them
+    todo = leaves
     jobs, left = [], {}
     for c in todo:
         n = (len(leaf_plan(c)[7]) + PIECES_PER_MOD - 1) // PIECES_PER_MOD
