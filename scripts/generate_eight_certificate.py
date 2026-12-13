@@ -977,9 +977,9 @@ end Zelinsky.Eight
 if __name__ == "__main__":
     if sys.argv[1] == "--sector19":
         emit_sector19()
-    elif sys.argv[1] == "--live19":
-        # live fourth primes of sector 19 (gcd test), for --packed
-        pre = [3, 5, 19]
+    elif sys.argv[1] in ("--live19", "--live"):
+        # --live19, or --live P3: live fourth primes of the sector 3, 5, P3 (gcd test)
+        pre = [3, 5, 19 if sys.argv[1] == "--live19" else int(sys.argv[2])]
         lo, _ = low_block(pre, 3)
         hi = hi_of(pre)
         ds = sieve_list(lo, hi)
