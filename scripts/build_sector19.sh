@@ -7,8 +7,9 @@
 #
 # Needs git, curl, python3 and PARI/GP (`gp`, installed below via apt if missing; GNU
 # coreutils `factor` is the fallback but can stall for days on hard semiprimes). Generated modules are not stored in
-# git. Expect roughly 25 GB of disk. Generation takes minutes; the Lean build about 60 CPU-hours
-# (about 10 ms of kernel time per record), with about 130 MB private memory per Lean process.
+# git. Expect about 55 GB of disk (53 GB of build output). Generation takes minutes; the Lean build about 60 CPU-hours
+# (about 10 ms of kernel time per record). The largest modules take up to about 1 GB of memory
+# per Lean process: on a 32 GB machine, 8 cores (WSL: processors=8, memory=24GB) avoided swapping.
 # Rerunning is safe: packed generation skips finished leaves and Lake skips built modules.
 set -euo pipefail
 cd "$(dirname "$0")/.."
