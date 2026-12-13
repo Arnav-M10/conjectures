@@ -8,6 +8,8 @@ come from GNU `factor`; Lean re-checks every product, primality certificate,
 sieve list and pair kill, so nothing here is trusted.
 """
 
+import os
+import shutil
 import subprocess
 import sys
 from math import gcd, prod
@@ -17,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TREE = ROOT / "Zelinsky" / "EightTree"
 CERTS = ROOT / "Zelinsky" / "EightCerts"
 SMALL = 1 << 20  # primes below this are proved by norm_num
+PACKED = None  # when a list, `node` defers heavy leaves to `leaf_packed`
 HEADER = "set_option maxRecDepth 16000\nset_option maxHeartbeats 4000000\n"
 
 
@@ -46,12 +49,45 @@ def is_prime(n):
 _fcache = {}
 
 
+FACTOR = "gfactor" if shutil.which("gfactor") else "factor"  # GNU coreutils factor
+# PARI/GP (MPQS/ECM) when available: GNU factor can stall for days on a product of two
+# large primes. Either tool only *finds* factors; every claim is rechecked by the kernel.
+GP = shutil.which("gp")
+GP_F = ('F(n)=my(f=factor(n),s=Str(n,":"));'
+        'for(i=1,#f~,for(j=1,f[i,2],s=Str(s," ",f[i,1])));print(s);fileflush();')
+_gp = [None, None]  # (pid, process): one persistent gp per worker process
+
+
+def _gp_proc():
+    if _gp[0] != os.getpid() or _gp[1].poll() is not None:
+        pr = subprocess.Popen([GP, "-q", "-f", "-D", "parisizemax=2G"], stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, text=True, bufsize=1)
+        pr.stdin.write(GP_F + "\n")
+        pr.stdin.flush()
+        _gp[0], _gp[1] = os.getpid(), pr
+    return _gp[1]
+
+
+def _factor_run(chunk):
+    if GP:
+        pr = _gp_proc()
+        out = []
+        for n in chunk:  # one line in, one line out: no pipe deadlock
+            pr.stdin.write(f"F({n})\n")
+            pr.stdin.flush()
+            line = pr.stdout.readline()
+            assert line.startswith(f"{n}:"), (n, line)
+            out.append(line)
+        return "".join(out)
+    return subprocess.run([FACTOR], input="\n".join(map(str, chunk)) + "\n",
+                          capture_output=True, text=True, check=True).stdout
+
+
 def factor_batch(ns):
     todo = sorted({n for n in ns if n not in _fcache and n > 1})
     for i in range(0, len(todo), 2000):
         chunk = todo[i:i + 2000]
-        out = subprocess.run(["gfactor"], input="\n".join(map(str, chunk)) + "\n",
-                             capture_output=True, text=True, check=True).stdout
+        out = _factor_run(chunk)
         for line in out.splitlines():
             n, rest = line.split(":")
             fs = {}
@@ -254,12 +290,17 @@ def node(prefix, certs, files):
         return
     ds = sieve_list(lo, hi)
     ns = [lo + i for i, d in enumerate(ds) if d == 0]
+    if len(ds) <= 4000:
+        hlen = f"(show p {idx} < {lo}+ds.length from high)"
+    else:
+        # elaborating ds.length on a long literal exceeds maxRecDepth; check it in the kernel
+        hlen = f"(high.trans_eq (by decide +kernel : ({hi}:ℕ) = {lo}+ds.length))"
     body += (
         f"  let ds : List ℕ := {ds}\n"
         f"  let ns : List ℕ := {ns}\n"
         f"  have mem : p {idx} ∈ ns := by\n"
         f"    have h := mem_primesIn (ds := ds) (lo := {lo}) (by decide +kernel) low "
-        f"(show p {idx} < {lo}+ds.length from high) (b.prime {idx})\n"
+        f"{hlen} (b.prime {idx})\n"
         f"    have eqn : primesIn {lo} ds = ns := by decide +kernel\n"
         f"    rwa [eqn] at h\n")
     hs_args = " ".join(f"h{i}" for i in range(idx))
@@ -274,7 +315,10 @@ def node(prefix, certs, files):
             if len(child) == 5:
                 lo_c = bound_lo(child)
                 if lo_c is not None and lo_c < hi_of(child):
-                    leaf_split(child)
+                    if PACKED is not None:
+                        PACKED.append(child)
+                    else:
+                        leaf_split(child)
                 else:
                     leaf(child, certs, files)
             else:
@@ -509,6 +553,235 @@ def leaf_split(prefix):
     return len(chunks), len(boxes)
 
 
+
+# ---------------------------------------------------------------------------
+# Packed leaves (Zelinsky/EightPacked.lean): records and Lucas certificates are packed
+# into natural-number literals, and the kernel skips composite positions with a gcd.
+
+PACK_TREE = ROOT / "Zelinsky" / "EightPackTree"
+PACK_LEAF = ROOT / "Zelinsky" / "EightPackLeaf"
+PIECE = 512        # odd positions per checked piece
+PIECES_PER_MOD = 64
+_G = None
+
+
+def G_const():
+    global _G
+    if _G is None:
+        ps = [q for q in range(3, 65536, 2) if all(q % d for d in range(3, int(q ** .5) + 1, 2))]
+        _G = prod(ps)
+    return _G
+
+
+def pack(vals):
+    """Inverse of `Packed.unpack`: 8-bit limb count, then 32-bit limbs, first value lowest."""
+    n = 0
+    for v in reversed(vals):
+        h = max(1, (v.bit_length() + 31) // 32)
+        assert h < 256
+        n = (((n << (32 * h)) | v) << 8) | h
+    return n
+
+
+def unpack(n):
+    out = []
+    while n:
+        h = n % 256
+        out.append((n >> 8) % (1 << (32 * h)))
+        n >>= 8 + 32 * h
+    return out
+
+
+def small_prime(q):
+    return 2 <= q < 65536 and gcd(q, _fact(min(q - 1, 255))) == 1
+
+
+_FACT = {}
+
+
+def _fact(k):
+    if k not in _FACT:
+        f = 1
+        for i in range(2, k + 1):
+            f *= i
+        _FACT[k] = f
+    return _FACT[k]
+
+
+def lucas_entry(p_):
+    fs = factor(p_ - 1)
+    a = next(a for a in range(2, 1000)
+             if pow(a, (p_ - 1) // 2, p_) == p_ - 1
+             and all(q == 2 or pow(a, (p_ - 1) // q, p_) != 1 for q, _ in fs))
+    return fs, a
+
+
+class Table:
+    """Lucas certificates for primes >= 2^16, in dependency order."""
+
+    def __init__(self):
+        self.done = set()
+        self.rows = []
+
+    def need(self, q):
+        if q in self.done or small_prime(q):
+            return
+        assert is_prime(q), q
+        fs, a = lucas_entry(q)
+        for r, _ in fs:
+            self.need(r)
+        self.rows.append(pack([q, a] + [x for f in fs for x in f]))
+        self.done.add(q)
+
+
+def scan_rows(C, D, a, n):
+    """Positions where the kernel scan consumes a record (mirrors `Packed.scan`)."""
+    G = G_const()
+    rows = []
+    for i in range(n):
+        t = a + 2 * i
+        g = gcd(t, G)
+        if (1 < g < t) or 3 % gcd(C * t, D * (t - 1)) != 0:
+            continue
+        rows.append(t)
+    return rows
+
+
+def record(C, D, t):
+    P, B = C * t, D * (t - 1)
+    K = B * P - (B - P) * 3
+    fs = factor(K)
+    prs = pairs(P, B, t, 3, fs)
+    wit = []
+    for x, q in prs:
+        w = smallest_factor(x)
+        if w is None or w == x:
+            w = smallest_factor(q)
+        assert w is not None and 1 < w < max(x, q), ("SURVIVING SUPPORT", C, D, t, x, q)
+        wit.append(w)
+    return fs, wit
+
+
+
+def packed_record(C, D, t):
+    """`[k, q₁, e₁, …, m, d₁, …, d_m, c₁, …]` with Lucas certificates for factors >= 2^16.
+    A composite `t` (all of whose factors divide `G`, so `scan` does not skip it) gets the
+    record `[t, d]` with a proper divisor `d` instead (`Packed.compositeOK`)."""
+    if not is_prime(t):
+        d = smallest_factor(t)
+        assert d is not None and 1 < d < t and t % d == 0
+        return pack([t, d])
+    fs, wit = record(C, D, t)
+    table = Table()
+    for q, _ in fs:
+        table.need(q)
+    return pack([t, len(fs)] + [x for f in fs for x in f] + [len(wit)] + wit + table.rows)
+
+
+MOD_END = "end Zelinsky.Eight.Packed\n"
+
+
+def leaf_plan(prefix):
+    """Constants and 512-position pieces of a packed leaf."""
+    C = prod(prefix)
+    D = 2 * prod(p - 1 for p in prefix)
+    lo, low = low_block(prefix, 5)
+    hi = hi_of(prefix)
+    assert lo is not None and lo < hi
+    s0 = lo if lo % 2 else lo + 1
+    assert s0 >= 3 and (s0 == lo or lo >= 4)
+    total = (hi - s0 + 1) // 2
+    pieces = [(s0 + 2 * k, min(PIECE, total - k)) for k in range(0, total, PIECE)]
+    return C, D, lo, low, hi, s0, total, pieces
+
+
+def leaf_mod_path(prefix, k):
+    return PACK_LEAF / f"{name_of(prefix)}_m{k}.lean"
+
+
+def leaf_mod_done(prefix, k):
+    f = leaf_mod_path(prefix, k)
+    return f.exists() and f.read_text().endswith(MOD_END)
+
+
+def leaf_module(prefix, k):
+    """Write module `k` (pieces 64k .. 64k+63) of a packed leaf; atomic, skipped when done."""
+    if leaf_mod_done(prefix, k):
+        return
+    nm = name_of(prefix)
+    C, D, lo, low, hi, s0, total, pieces = leaf_plan(prefix)
+    part = pieces[k * PIECES_PER_MOD:(k + 1) * PIECES_PER_MOD]
+    allrows = [scan_rows(C, D, a, n) for a, n in part]
+    factor_batch([D * (t - 1) * C * t - (D * (t - 1) - C * t) * 3 for rs in allrows for t in rs])
+    thms = []
+    for (a, n), rs in zip(part, allrows):
+        recs = [packed_record(C, D, t) for t in rs]
+        thms.append(
+            f"theorem r{a} : RangeClosed {C} {D} {a} ({a} + 2*{n}) :=\n"
+            f"  scan_sound (by norm_num) (by norm_num) (by decide +kernel :\n"
+            f"    scan {C} {D} G {n} {a}\n      {recs} = true)\n")
+    text = ("import Zelinsky.EightPacked\nnamespace Zelinsky.Eight.Packed\n" + HEADER
+            + "set_option Elab.async false\n" + f"namespace L{nm}\n" + "\n".join(thms)
+            + f"end L{nm}\n" + MOD_END)
+    PACK_LEAF.mkdir(parents=True, exist_ok=True)
+    tmp = leaf_mod_path(prefix, k).with_suffix(f".tmp{os.getpid()}")
+    tmp.write_text(text)
+    os.replace(tmp, leaf_mod_path(prefix, k))
+    _fcache.clear()
+
+
+def leaf_tree(prefix, leaf_mod="EightPackLeaf"):
+    """The leaf's tree file joining its modules; written last, so it marks the leaf complete."""
+    nm = name_of(prefix)
+    C, D, lo, low, hi, s0, total, pieces = leaf_plan(prefix)
+    nmods = (len(pieces) + PIECES_PER_MOD - 1) // PIECES_PER_MOD
+    assert all(leaf_mod_done(prefix, k) for k in range(nmods))
+    names = [f"Packed.L{nm}.r{a}" for a, _ in pieces]
+    end = s0 + 2 * total
+    if not names:
+        # no odd position: the range is [lo, lo + 1) with lo even, so it holds no prime
+        assert s0 == lo + 1 and hi == lo + 1
+        box = "(fun t l h _ _ => absurd h (by omega))"
+    else:
+        if len(names) <= 12000:
+            joined = names[0]
+            for x in names[1:]:
+                joined = f"(join {joined} {x})"
+        else:
+            # a left-nested chain this long exceeds maxRecDepth; join as a balanced
+            # tree of depth log2(#pieces) instead (smaller leaves keep their old text)
+            def bal(xs):
+                if len(xs) == 1:
+                    return xs[0]
+                m = len(xs) // 2
+                return f"(join {bal(xs[:m])} {bal(xs[m:])})"
+            joined = bal(names)
+        box = f"(Packed.RangeClosed.mono {joined} le_rfl (by norm_num : {hi} ≤ {end}))"
+    if s0 != lo:
+        box = f"(Packed.RangeClosed.even_left {box} (by norm_num) (by norm_num))"
+    hs = ",".join(f"h{i}" for i in range(5))
+    main = (sig(prefix) + high_block(prefix, 5, hi) + low
+            + f"  apply b.leaf (C := {C}) (D := {D}) (by rw [{hs}]) (by rw [{hs}]) low high\n"
+            + f"  exact {box}\n")
+    imps = ["Zelinsky.EightJoin"] + [f"Zelinsky.{leaf_mod}.{nm}_m{k}" for k in range(nmods)]
+    if nmods == 0:
+        imps.append("Zelinsky.EightPacked")
+    text = ("".join(f"import {m}\n" for m in imps) + "namespace Zelinsky.Eight\nopen Finset\n" + HEADER
+            + "set_option Elab.async false\n"
+            + ("set_option maxHeartbeats 0\n" if len(names) > 12000 else "") + main
+            + "end Zelinsky.Eight\n")
+    PACK_TREE.mkdir(parents=True, exist_ok=True)
+    (PACK_TREE / f"{nm}.lean").write_text(text)
+    return nmods, len(pieces)
+
+
+def leaf_packed(prefix):
+    C, D, lo, low, hi, s0, total, pieces = leaf_plan(prefix)
+    for k in range((len(pieces) + PIECES_PER_MOD - 1) // PIECES_PER_MOD):
+        leaf_module(prefix, k)
+    return leaf_tree(prefix)
+
+
 def emit_branch(prefix):
     """Emit the subtree for one fixed four-prime prefix (3, 5, p3, p4)."""
     TREE.mkdir(parents=True, exist_ok=True)
@@ -574,8 +847,149 @@ end Zelinsky.Eight
     return txt, live
 
 
+
+def _module_job(job):
+    prefix, k = job
+    leaf_module(prefix, k)
+    return job
+
+
+def branch_leaves(prefix):
+    """Write the tree nodes of a branch (3, 5, p3, p4); return its heavy leaves."""
+    global PACKED
+    PACK_TREE.mkdir(parents=True, exist_ok=True)
+    PACKED = []
+    certs = Certs(f"Zelinsky.Eight.Certs.B{'_'.join(map(str, prefix))}")
+    files = []
+    node(list(prefix), certs, files)
+    assert not certs.lines
+    leaves, PACKED = PACKED, None
+    for pre, body, imports in files:
+        imps = ["Zelinsky.EightJoin"] + [f"Zelinsky.EightPackTree.{c}" for c in imports]
+        text = ("".join(f"import {m}\n" for m in imps)
+                + "namespace Zelinsky.Eight\nopen Finset\n" + HEADER + body + "end Zelinsky.Eight\n")
+        write(PACK_TREE / f"{name_of(pre)}.lean", text)
+    return leaves
+
+
+def emit_packed(prefixes, procs=int(os.environ.get("PROCS", "8"))):
+    """Packed subtrees for several branches. The unit of parallel work is one leaf module
+    (64 pieces), pooled across all leaves of all branches, so no giant leaf runs serially.
+    Rerunning resumes: finished modules and leaves are skipped."""
+    import multiprocessing as mp
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    leaves = [c for pre in prefixes for c in branch_leaves(pre)]
+    # every leaf is revisited: finished modules are skipped, and tree files are cheap to
+    # rewrite (identical text does not trigger a rebuild), so generator fixes reach them
+    todo = leaves
+    jobs, left = [], {}
+    for c in todo:
+        n = (len(leaf_plan(c)[7]) + PIECES_PER_MOD - 1) // PIECES_PER_MOD
+        ks = [k for k in range(n) if not leaf_mod_done(c, k)]
+        left[tuple(c)] = len(ks)
+        jobs += [(c, k) for k in ks]
+    print(f"  {len(leaves)} leaves, {len(todo)} unfinished, {len(jobs)} modules to generate",
+          flush=True)
+    for c in todo:
+        if left[tuple(c)] == 0:
+            leaf_tree(c)
+    done = 0
+    with ProcessPoolExecutor(procs, mp_context=mp.get_context("fork")) as ex:
+        for fut in as_completed([ex.submit(_module_job, j) for j in jobs]):
+            c, k = fut.result()
+            left[tuple(c)] -= 1
+            if left[tuple(c)] == 0:
+                leaf_tree(c)
+            done += 1
+            if done % 100 == 0 or done == len(jobs):
+                print(f"  modules {done}/{len(jobs)}", flush=True)
+    return len(leaves)
+
+
+def emit_branch_packed(prefix, procs=int(os.environ.get("PROCS", "8"))):
+    return emit_packed([prefix], procs)
+
+
+def emit_sector19():
+    """Zelinsky/Eight19.lean: the whole sector 3, 5, 19 and the combined bound p3 >= 19."""
+    pre = [3, 5, 19]
+    lo, low = low_block(pre, 3)
+    hi = hi_of(pre)
+    ds = sieve_list(lo, hi)
+    ns = [lo + i for i, d in enumerate(ds) if d == 0]
+    cases, imps = [], []
+    for n in ns:
+        if gcd_ok(pre + [n]):
+            cases.append(f"p3_5_19_{n} b h0 h1 h2")
+            imps.append(f"Zelinsky.EightPackTree.p3_5_19_{n}")
+        else:
+            cases.append("(fun h => by have z := b.gcd4; rw [h0,h1,h2,h] at z; norm_num at z)")
+    txt = ("import Zelinsky.EightThirdLarge\n" + "".join(f"import {m}\n" for m in imps) + f"""
+/-! # Eight primes: the sector 3, 5, 19
+
+Every eight-prime primitive non-deficient number whose primes begin `3, 5, 19` has a
+component `p^(a+1) < 2R`. The fourth prime lies in `[{lo}, {hi})`; every live branch is
+closed by packed certificates (`Zelinsky.EightPacked`), generated by
+`scripts/generate_eight_certificate.py` and not stored in git (see
+`scripts/build_sector19.sh`).
+Together with `eight_third_ge_23` this covers every third prime `p₃ ≥ 19`. -/
+
+namespace Zelinsky.Eight
+open Finset
+set_option maxRecDepth 16000
+set_option maxHeartbeats 4000000
+
+theorem nineteen {{p : Powers 7}} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5)
+    (h2 : p 2 = 19) : False := by
+{low}{high_block(pre, 3, hi)}  let ds : List ℕ := {ds}
+  let ns : List ℕ := {ns}
+  have mem : p 3 ∈ ns := by
+    have h := mem_primesIn (ds := ds) (lo := {lo}) (by decide +kernel) low (show p 3 < {lo}+ds.length from high) (b.prime 3)
+    have eqn : primesIn {lo} ds = ns := by decide +kernel
+    rwa [eqn] at h
+  have cases : ∀ n ∈ ns, p 3=n → False := {mem_list(cases)}
+  exact cases _ mem rfl
+
+/-- Zelinsky's bound for eight-prime numbers whose primes begin `3, 5, 19`. -/
+theorem eight_nineteen {{p a : Powers 7}} (prime : ∀ i, (p i).Prime) (mono : StrictMono p)
+    (prim : PrimitiveNonDeficient (value p a)) (pos : 0 < a 0)
+    (large : ∀ i, 2 * (∏ j, p j) ≤ p i ^ (a i + 1))
+    (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : p 2 = 19) : False :=
+  nineteen (branch_of prime mono prim pos large h0) h0 h1 h2
+
+/-- Zelinsky's bound for eight-prime numbers whose primes begin `3, 5, p₃` with `p₃ ≥ 19`. -/
+theorem eight_third_ge_19 {{p a : Powers 7}} (prime : ∀ i, (p i).Prime) (mono : StrictMono p)
+    (prim : PrimitiveNonDeficient (value p a)) (pos : 0 < a 0)
+    (large : ∀ i, 2 * (∏ j, p j) ≤ p i ^ (a i + 1))
+    (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : 19 ≤ p 2) : False := by
+  by_cases h : 23 ≤ p 2
+  · exact eight_third_ge_23 prime mono prim pos large h0 h1 h
+  · have hp := prime 2
+    have e : p 2 = 19 := by
+      interval_cases hv : p 2 <;> first | rfl | (exfalso; revert hp; decide)
+    exact eight_nineteen prime mono prim pos large h0 h1 e
+
+end Zelinsky.Eight
+""")
+    write(ROOT / "Zelinsky" / "Eight19.lean", txt)
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "--upper":
+    if sys.argv[1] == "--sector19":
+        emit_sector19()
+    elif sys.argv[1] == "--live19":
+        # live fourth primes of sector 19 (gcd test), for --packed
+        pre = [3, 5, 19]
+        lo, _ = low_block(pre, 3)
+        hi = hi_of(pre)
+        ds = sieve_list(lo, hi)
+        print(*[lo + i for i, d in enumerate(ds) if d == 0 and gcd_ok(pre + [lo + i])])
+    elif sys.argv[1] == "--packed":
+        # --packed P3 P4 ...: packed subtrees for the prefixes (3, 5, P3, P4)
+        p3 = int(sys.argv[2])
+        print(p3, "leaves", emit_packed([[3, 5, p3, p4] for p4 in map(int, sys.argv[3:])]),
+              flush=True)
+    elif sys.argv[1] == "--upper":
         # --upper P3 LO: print the live fourth primes and write the assembly file
         p3, lo = int(sys.argv[2]), int(sys.argv[3])
         txt, live = emit_upper(p3, lo)

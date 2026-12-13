@@ -5,3 +5,7 @@ __pycache__/
 # scripts/build_sector19_upper.sh and check against scripts/sector19_upper.sha256
 /Zelinsky/EightTree/p3_5_19_*
 /Zelinsky/EightLeaf/p3_5_19_*
+# Generated packed certificates (sector 19 branches 97 and 103); regenerate with
+# scripts/generate_eight_certificate.py --packed 19 97 103
+/Zelinsky/EightPackTree/
+/Zelinsky/EightPackLeaf/
