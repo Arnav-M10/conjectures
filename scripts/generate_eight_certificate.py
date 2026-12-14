@@ -259,9 +259,26 @@ def low_block(prefix, idx):
     return lo, f"  have low : {lo} ≤ p {idx} := by\n{deficiency}{inc}    omega\n"
 
 
+# Exceptional supports: a five-prime prefix and a sixth prime t whose record has a
+# surviving pair (x, q) of primes with excess 3. The leaf certificates skip t; the tree
+# carries the hypothesis `ex` that excludes it, and `Zelinsky.Eight17Support` handles the
+# support itself with the exponent argument.
+EXCEPT = {(3, 5, 17, 353, 929): (83635163, 622963013459, 41766098275192573)}
+
+
+def ex_hyp(prefix):
+    """The extra hypothesis of a node or leaf above an exceptional support, or ''."""
+    for e, (t0, _, _) in EXCEPT.items():
+        if tuple(prefix) == e:
+            return f" (ex : p 5 ≠ {t0})"
+        if len(prefix) == 4 and tuple(prefix) == e[:4]:
+            return f" (ex : p 4 = {e[4]} → p 5 ≠ {t0})"
+    return ""
+
+
 def sig(prefix):
     hs = " ".join(f"(h{i} : p {i} = {v})" for i, v in enumerate(prefix))
-    return f"theorem {name_of(prefix)} {{p : Powers 7}} (b : Branch p) {hs} : False := by\n"
+    return f"theorem {name_of(prefix)} {{p : Powers 7}} (b : Branch p) {hs}{ex_hyp(prefix)} : False := by\n"
 
 
 def gcd_ok(prefix):
@@ -311,7 +328,10 @@ def node(prefix, certs, files):
             hs = ",".join(f"h{i}" for i in range(idx))
             cases.append((n, f"(fun h => by have z := b.gcd{idx + 1}; rw [{hs},h] at z; norm_num at z)", None))
         else:
-            cases.append((n, f"{name_of(child)} b {hs_args}", name_of(child)))
+            if ex_hyp(child):
+                cases.append((n, f"(fun h => {name_of(child)} b {hs_args} h (ex h))", name_of(child)))
+            else:
+                cases.append((n, f"{name_of(child)} b {hs_args}", name_of(child)))
             if len(child) == 5:
                 lo_c = bound_lo(child)
                 if lo_c is not None and lo_c < hi_of(child):
@@ -329,7 +349,9 @@ def node(prefix, certs, files):
         imports.extend(c[2] for c in cases if c[2])
         body += f"  have cases : ∀ n ∈ ns, p {idx}=n → False := {mem_list([c[1] for c in cases])}\n"
     else:
-        hyps_sig = " ".join(f"(h{i} : p {i} = {v})" for i, v in enumerate(prefix))
+        hyps_sig = " ".join(f"(h{i} : p {i} = {v})" for i, v in enumerate(prefix)) + ex_hyp(prefix)
+        if ex_hyp(prefix):
+            hs_args += " ex"
         gnames = []
         for gi, grp in enumerate(groups):
             gname = f"{name_of(prefix)}_g{gi}"
@@ -678,6 +700,29 @@ def packed_record(C, D, t):
     return pack([t, len(fs)] + [x for f in fs for x in f] + [len(wit)] + wit + table.rows)
 
 
+def packed_record_but(C, D, t, x0, q0):
+    """`[k, q₁, e₁, …, m, d₁, …, d_m, c₁, …]` for `Packed.recordBut`: like
+    `packed_record` (without the leading `t`), with no divisor for the surviving pair
+    `(x0, q0)`, which must occur exactly once among the pairs."""
+    P, B = C * t, D * (t - 1)
+    fs = factor(B * P - (B - P) * 3)
+    prs = pairs(P, B, t, 3, fs)
+    assert prs.count((x0, q0)) == 1, prs
+    wit = []
+    for x, q in prs:
+        if (x, q) == (x0, q0):
+            continue
+        w = smallest_factor(x)
+        if w is None or w == x:
+            w = smallest_factor(q)
+        assert w is not None and 1 < w < max(x, q), ("SURVIVING SUPPORT", C, D, t, x, q)
+        wit.append(w)
+    table = Table()
+    for q, _ in fs:
+        table.need(q)
+    return pack([len(fs)] + [x for f in fs for x in f] + [len(wit)] + wit + table.rows)
+
+
 MOD_END = "end Zelinsky.Eight.Packed\n"
 
 
@@ -695,6 +740,24 @@ def leaf_plan(prefix):
     return C, D, lo, low, hi, s0, total, pieces
 
 
+def split_except(prefix, part):
+    """Pieces of `part`, with the piece holding an exceptional t split into the positions
+    below t and above t (t itself is left out; see `EXCEPT`)."""
+    e = EXCEPT.get(tuple(prefix))
+    if e is None:
+        return list(part)
+    t0 = e[0]
+    out = []
+    for a, n in part:
+        if a <= t0 < a + 2 * n:
+            n1 = (t0 - a) // 2
+            out += [(a, n1)] if n1 else []
+            out += [(t0 + 2, n - n1 - 1)] if n - n1 - 1 else []
+        else:
+            out.append((a, n))
+    return out
+
+
 def leaf_mod_path(prefix, k):
     return PACK_LEAF / f"{name_of(prefix)}_m{k}.lean"
 
@@ -710,7 +773,7 @@ def leaf_module(prefix, k):
         return
     nm = name_of(prefix)
     C, D, lo, low, hi, s0, total, pieces = leaf_plan(prefix)
-    part = pieces[k * PIECES_PER_MOD:(k + 1) * PIECES_PER_MOD]
+    part = split_except(prefix, pieces[k * PIECES_PER_MOD:(k + 1) * PIECES_PER_MOD])
     allrows = [scan_rows(C, D, a, n) for a, n in part]
     factor_batch([D * (t - 1) * C * t - (D * (t - 1) - C * t) * 3 for rs in allrows for t in rs])
     thms = []
@@ -736,33 +799,57 @@ def leaf_tree(prefix, leaf_mod="EightPackLeaf"):
     C, D, lo, low, hi, s0, total, pieces = leaf_plan(prefix)
     nmods = (len(pieces) + PIECES_PER_MOD - 1) // PIECES_PER_MOD
     assert all(leaf_mod_done(prefix, k) for k in range(nmods))
-    names = [f"Packed.L{nm}.r{a}" for a, _ in pieces]
+    split = split_except(prefix, pieces)
+    names = [f"Packed.L{nm}.r{a}" for a, _ in split]
     end = s0 + 2 * total
-    if not names:
-        # no odd position: the range is [lo, lo + 1) with lo even, so it holds no prime
-        assert s0 == lo + 1 and hi == lo + 1
-        box = "(fun t l h _ _ => absurd h (by omega))"
-    else:
-        if len(names) <= 12000:
-            joined = names[0]
-            for x in names[1:]:
+
+    def joined_of(xs):
+        if len(xs) <= 12000:
+            joined = xs[0]
+            for x in xs[1:]:
                 joined = f"(join {joined} {x})"
-        else:
-            # a left-nested chain this long exceeds maxRecDepth; join as a balanced
-            # tree of depth log2(#pieces) instead (smaller leaves keep their old text)
-            def bal(xs):
-                if len(xs) == 1:
-                    return xs[0]
-                m = len(xs) // 2
-                return f"(join {bal(xs[:m])} {bal(xs[m:])})"
-            joined = bal(names)
-        box = f"(Packed.RangeClosed.mono {joined} le_rfl (by norm_num : {hi} ≤ {end}))"
-    if s0 != lo:
-        box = f"(Packed.RangeClosed.even_left {box} (by norm_num) (by norm_num))"
+            return joined
+        # a left-nested chain this long exceeds maxRecDepth; join as a balanced
+        # tree of depth log2(#pieces) instead (smaller leaves keep their old text)
+        def bal(ys):
+            if len(ys) == 1:
+                return ys[0]
+            m = len(ys) // 2
+            return f"(join {bal(ys[:m])} {bal(ys[m:])})"
+        return bal(xs)
+
     hs = ",".join(f"h{i}" for i in range(5))
-    main = (sig(prefix) + high_block(prefix, 5, hi) + low
-            + f"  apply b.leaf (C := {C}) (D := {D}) (by rw [{hs}]) (by rw [{hs}]) low high\n"
-            + f"  exact {box}\n")
+    apply = f"apply b.leaf (C := {C}) (D := {D}) (by rw [{hs}]) (by rw [{hs}])"
+    ex = EXCEPT.get(tuple(prefix))
+    if ex is not None:
+        # [s0, t0) and (t0, end) are closed; `ex : p 5 ≠ t0` covers t0
+        t0 = ex[0]
+        left = [f"Packed.L{nm}.r{a}" for a, _ in split if a < t0]
+        right = [f"Packed.L{nm}.r{a}" for a, _ in split if a > t0]
+        assert left and right and s0 < t0 < end
+        lbox = joined_of(left)
+        if s0 != lo:
+            lbox = f"(Packed.RangeClosed.even_left {lbox} (by norm_num) (by norm_num))"
+        rbox = (f"(Packed.RangeClosed.even_left (lo := {t0 + 1}) (Packed.RangeClosed.mono "
+                f"{joined_of(right)} le_rfl (by norm_num : {hi} ≤ {end})) (by norm_num) (by norm_num))")
+        main = (sig(prefix) + high_block(prefix, 5, hi) + low
+                + f"  rcases Nat.lt_or_ge (p 5) {t0} with hl | hg\n"
+                + f"  · {apply} low hl\n"
+                + f"    exact {lbox}\n"
+                + f"  · {apply} (show {t0 + 1} ≤ p 5 by omega) high\n"
+                + f"    exact {rbox}\n")
+    else:
+        if not names:
+            # no odd position: the range is [lo, lo + 1) with lo even, so it holds no prime
+            assert s0 == lo + 1 and hi == lo + 1
+            box = "(fun t l h _ _ => absurd h (by omega))"
+        else:
+            box = f"(Packed.RangeClosed.mono {joined_of(names)} le_rfl (by norm_num : {hi} ≤ {end}))"
+        if s0 != lo:
+            box = f"(Packed.RangeClosed.even_left {box} (by norm_num) (by norm_num))"
+        main = (sig(prefix) + high_block(prefix, 5, hi) + low
+                + f"  {apply} low high\n"
+                + f"  exact {box}\n")
     imps = ["Zelinsky.EightJoin"] + [f"Zelinsky.{leaf_mod}.{nm}_m{k}" for k in range(nmods)]
     if nmods == 0:
         imps.append("Zelinsky.EightPacked")
@@ -974,9 +1061,82 @@ end Zelinsky.Eight
     write(ROOT / "Zelinsky" / "Eight19.lean", txt)
 
 
+def emit_sector17():
+    """Zelinsky/Eight17.lean: the sector 3, 5, 17 except the Fermat branch p4 = 257.
+    The exceptional support of branch 353 (`EXCEPT`) is excluded in `Eight17Support`."""
+    pre = [3, 5, 17]
+    lo, low = low_block(pre, 3)
+    hi = hi_of(pre)
+    ds = sieve_list(lo, hi)
+    ns = [lo + i for i, d in enumerate(ds) if d == 0]
+    (e, (t0, _, _)), = EXCEPT.items()
+    assert e[:3] == tuple(pre)
+    cases, imps = [], []
+    for n in ns:
+        if n == 257:
+            cases.append("(fun h => absurd h fermat)")
+        elif not gcd_ok(pre + [n]):
+            cases.append("(fun h => by have z := b.gcd4; rw [h0,h1,h2,h] at z; norm_num at z)")
+        elif n == e[3]:
+            cases.append(f"(fun h => p3_5_17_{n} b h0 h1 h2 h (ex h))")
+            imps.append(f"Zelinsky.EightPackTree.p3_5_17_{n}")
+        else:
+            cases.append(f"p3_5_17_{n} b h0 h1 h2")
+            imps.append(f"Zelinsky.EightPackTree.p3_5_17_{n}")
+    hlen = (f"(show p 3 < {lo}+ds.length from high)" if len(ds) <= 4000 else
+            f"(high.trans_eq (by decide +kernel : ({hi}:ℕ) = {lo}+ds.length))")
+    txt = ("import Zelinsky.Eight17Support\n" + "".join(f"import {m}\n" for m in imps) + f"""
+/-! # Eight primes: the sector 3, 5, 17 without the Fermat branch
+
+Every eight-prime primitive non-deficient number whose primes begin `3, 5, 17, p₄` with
+`p₄ ≠ 257` has a component `p^(a+1) < 2R`. The fourth prime lies in `[{lo}, {hi})`; every
+live branch except `257` is closed by packed certificates (`Zelinsky.EightPacked`),
+generated by `scripts/generate_eight_certificate.py` and not stored in git (see
+`scripts/build_sector17.sh`). The certificates of branch `353` skip the sixth prime
+`{t0}`; that support satisfies the gap-three equation and is excluded by the exponent
+argument of `Zelinsky.Eight17Support`. The Fermat branch `p₄ = 257` is not covered here. -/
+
+namespace Zelinsky.Eight
+open Finset
+set_option maxRecDepth 16000
+set_option maxHeartbeats 4000000
+
+theorem seventeen {{p : Powers 7}} (b : Branch p) (h0 : p 0 = 3) (h1 : p 1 = 5)
+    (h2 : p 2 = 17) (fermat : p 3 ≠ 257)
+    (ex : p 3 = {e[3]} → p 4 = {e[4]} → p 5 ≠ {t0}) : False := by
+{low}{high_block(pre, 3, hi)}  let ds : List ℕ := {ds}
+  let ns : List ℕ := {ns}
+  have mem : p 3 ∈ ns := by
+    have h := mem_primesIn (ds := ds) (lo := {lo}) (by decide +kernel) low {hlen} (b.prime 3)
+    have eqn : primesIn {lo} ds = ns := by decide +kernel
+    rwa [eqn] at h
+  have cases : ∀ n ∈ ns, p 3=n → False := {mem_list(cases)}
+  exact cases _ mem rfl
+
+/-- Zelinsky's bound for eight-prime numbers whose primes begin `3, 5, 17, p₄` with
+`p₄ ≠ 257`. -/
+theorem eight_seventeen {{p a : Powers 7}} (prime : ∀ i, (p i).Prime) (mono : StrictMono p)
+    (prim : PrimitiveNonDeficient (value p a)) (pos : 0 < a 0)
+    (large : ∀ i, 2 * (∏ j, p j) ≤ p i ^ (a i + 1))
+    (h0 : p 0 = 3) (h1 : p 1 = 5) (h2 : p 2 = 17) (fermat : p 3 ≠ 257) : False := by
+  have b := branch_of prime mono prim pos large h0
+  exact seventeen b h0 h1 h2 fermat
+    (fun h3 h4 h5 => sole_support_excluded prime mono prim large b h0 h1 h2 h3 h4 h5)
+
+end Zelinsky.Eight
+""")
+    write(ROOT / "Zelinsky" / "Eight17.lean", txt)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "--sector19":
         emit_sector19()
+    elif sys.argv[1] == "--sector17":
+        emit_sector17()
+    elif sys.argv[1] == "--sole":
+        # the packed `recordBut` of each exceptional support
+        for e, (t0, x0, q0) in EXCEPT.items():
+            print(e, t0, packed_record_but(prod(e), 2 * prod(p - 1 for p in e), t0, x0, q0))
     elif sys.argv[1] in ("--live19", "--live"):
         # --live19, or --live P3: live fourth primes of the sector 3, 5, P3 (gcd test)
         pre = [3, 5, 19 if sys.argv[1] == "--live19" else int(sys.argv[2])]
