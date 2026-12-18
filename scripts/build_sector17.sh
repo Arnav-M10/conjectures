@@ -54,4 +54,16 @@ for p4 in $order; do
 done
 log "failed branches:${failed:- none}"
 log "skipped branches (generation stopped):${skip:- none}"
+[ -z "$failed$skip" ] || { log "not assembling: some branches are missing"; exit 1; }
+
+log "building Zelinsky.Eight17 (assembly)"
+nice -n 19 lake build Zelinsky.Eight17
+
+log "axioms"
+cat > .axioms17.lean <<'EOF'
+import Zelinsky.Eight17
+#print axioms Zelinsky.Eight.eight_seventeen
+EOF
+lake env lean .axioms17.lean
+rm -f .axioms17.lean
 log "done"
