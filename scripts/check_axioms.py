@@ -16,6 +16,7 @@ REQUIRED = {
     "Zelinsky.seven_prime_case",
     "Zelinsky.FermatTail.fermat_tail",
     "Zelinsky.FermatTail.fermat_tail_unconditional",
+    "Zelinsky.FermatTwoB.fermat_two_B",
     "Zelinsky.Eight.eight_third_ge_23",
 }
 

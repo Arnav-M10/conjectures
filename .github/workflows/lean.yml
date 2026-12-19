@@ -42,7 +42,7 @@ jobs:
         run: lake build
 
       - name: Build modules imported only by Verify.lean
-        run: lake build Zelinsky.SevenPilotList
+        run: lake build Zelinsky.SevenPilotList Zelinsky.FermatTwoB
 
       - name: Run Verify.lean and save the axiom report
         run: lake env lean Verify.lean 2>&1 | tee axioms.txt
