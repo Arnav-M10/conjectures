@@ -1,6 +1,7 @@
 """Fail unless every `#print axioms` line uses only the three standard Lean axioms.
 
-Usage: python3 scripts/check_axioms.py axioms.txt
+Usage: python3 scripts/check_axioms.py axioms.txt [--core]
+(--core: VerifyCore.lean, which omits the eight-prime declarations)
 """
 import re
 import sys
@@ -19,6 +20,9 @@ REQUIRED = {
     "Zelinsky.FermatTwoB.fermat_two_B",
     "Zelinsky.Eight.eight_third_ge_23",
 }
+
+if "--core" in sys.argv:
+    REQUIRED = {n for n in REQUIRED if not n.startswith("Zelinsky.Eight.")}
 
 text = open(sys.argv[1], encoding="utf-8").read()
 if re.search(r"\berror\b", text):
