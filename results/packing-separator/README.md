@@ -36,12 +36,12 @@ From the repository root, use the pinned Lean 4.36.0 toolchain and Mathlib revis
 
 ```sh
 lake exe cache get
-lake build
+lake build PermutationPacking Zelinsky Zelinsky.SevenPilotList Zelinsky.FermatTwoB
 lake env lean PermutationPacking/Separator.lean
 lake env lean Verify.lean
 ```
 
-The build completed successfully (2006 jobs). The only warnings concerned source-file copyright headers. Both direct Lean checks exited successfully. The axiom audit for the new results printed
+When this entry was added, the build completed successfully (2006 jobs). The only warnings concerned source-file copyright headers. Both direct Lean checks exited successfully. The axiom audit for the new results printed
 
 ```text
 'PermutationPacking.Separator.positionK_isSeparator' depends on axioms: [propext, Quot.sound]

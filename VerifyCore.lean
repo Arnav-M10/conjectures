@@ -1,5 +1,6 @@
 -- Verify.lean without the eight-prime certificate modules, which take too long for
--- the per-push CI. Verify.lean checks everything (weekly CI job and locally).
+-- the per-push CI. Verify.lean adds them (weekly CI job and locally). Sectors 17 and 19
+-- are checked by scripts/build_sector17.sh and scripts/build_sector19.sh.
 import PermutationPacking
 import Zelinsky
 import Zelinsky.SevenPrimes
