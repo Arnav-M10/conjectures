@@ -1,6 +1,8 @@
-# Zelinsky’s small-component conjecture for four, five, six, or seven primes
+# Zelinsky’s small-component conjecture for at most eight primes
 
 **Four- through seven-prime cases, Lean-verified.** Suppose $N$ has exactly four, five, six, or seven distinct prime divisors, $\sigma(N)\ge 2N$, and $\sigma(d)<2d$ for every proper divisor $d$ of $N$. Put $R=\prod_{p\mid N}p$, taking the product over primes. Then some prime power $p^a\parallel N$ satisfies $p^{a+1}<2R$. These are four cases of Joshua Zelinsky’s Conjecture 1. [Original paper](https://arxiv.org/html/2005.12115v5)
+
+**Eight-prime case — computer-assisted proof, partially Lean-verified.** The joint paper with Tony Newton, *Zelinsky’s Conjecture for Numbers with at Most Eight Distinct Prime Factors*, proves the same bound for every primitive non-deficient number with at most eight distinct prime factors. Lean checks part of the eight-prime case, and exact computations outside Lean close the rest. The [eight-prime section](#eight-prime-case-joint-work-with-tony-newton) lists each case. [Paper](https://arxiv.org/abs/2612.40701) · [Supplementary data](https://doi.org/10.5281/zenodo.25549186)
 
 **Four-prime case — Lean formalization of a published result.** Zelinsky’s Lemma 4 proves the odd four-prime case, and Proposition 6 supplies the even case with the stronger bound $2^{a+1}<R$. The Lean proof formalizes their four-prime consequence using prime-support cutoffs and divisor witnesses. [Zelinsky, §2](https://cs.uwaterloo.ca/journals/JIS/VOL29/Zelinsky/zel14.pdf)
 
@@ -66,13 +68,30 @@ For a five-prime prefix, let $P$ be its product, $B=2\varphi(P)$, and $A=B-P$. I
 
 The only odd support left by the arithmetic search is $(3,5,17,353,929,104499937,418600093)$. Its minimum admissible exponent vector is $(52,35,20,9,8,3,2)$. Writing $M$ for the corresponding product, Lean proves that $M/3$ is a non-deficient proper divisor of every admissible number on that support. [Divisor proof](../../Zelinsky/SevenWitness.lean) · [Seven-prime theorem](../../Zelinsky/SevenPrimes.lean)
 
-**Independent computational proof.** Tony Newton independently proved the bound for every primitive non-deficient number with at most seven distinct prime factors, in the unpublished manuscript *Small components of primitive non-deficient integers with at most seven prime factors* (2026). His proof is an exhaustive integer enumeration, checked by computer but not in Lean. It uses the same excess $R-2\varphi(R)$ and the same divisor identity for the final two primes, and it also classifies the exceptions to the stronger bound $M(n)<R$. His search finds the same sole seven-prime support with the same minimum exponent vector $(52,35,20,9,8,3,2)$. The two proofs were developed separately, and their agreement is an independent check. The Lean proofs here are the only machine-checked versions of the six- and seven-prime cases that we know of.
+**Independent computational proof.** Tony Newton independently proved the bound for every primitive non-deficient number with at most seven distinct prime factors, in the unpublished manuscript *Small components of primitive non-deficient integers with at most seven prime factors* (2026). His proof is an exhaustive integer enumeration, checked by computer but not in Lean. It uses the same excess $R-2\varphi(R)$ and the same divisor identity for the final two primes, and it also classifies the exceptions to the stronger bound $M(n)<R$. His search finds the same sole seven-prime support with the same minimum exponent vector $(52,35,20,9,8,3,2)$. The two proofs were developed separately, and their agreement is an independent check. The joint paper records both proofs. The Lean proofs here are the only machine-checked versions of the six- and seven-prime cases that we know of.
 
-## Eight primes (joint work in progress)
+## Eight-prime case (joint work with Tony Newton)
 
-For eight-prime supports with smallest prime 3, the radical excess $R-2\varphi(R)$ equals 3. For supports beginning $3, 5, 17, 257, 65537$, the sixth prime $x$ cannot satisfy $x\ge 2.439\cdot 2^{32}$. Both results are due to Tony Newton (working notes, December 2026). The Lean theorems `Zelinsky.FermatTail.gap_three` and `Zelinsky.FermatTail.fermat_tail_unconditional` formalize his proofs, with a simplified argument for the bound $uvw\ge (c-2)/c^3$. This is part of joint work in progress with Tony Newton on the eight-prime case. The full eight-prime case is not yet resolved. [Lean file](../../Zelinsky/FermatTail.lean)
+The joint paper proves the bound for exactly eight distinct prime factors. Its coverage ledger, summarized here, records how each case is closed. [Paper](https://arxiv.org/abs/2612.40701) · [Scripts, outputs and solution lists](https://doi.org/10.5281/zenodo.25549186)
 
-`Zelinsky.FermatTwoB.fermat_two_B` strengthens this to $x>2\cdot 2^{32}$, with no upper cutoff: either $N/3$ or $N/5$ is non-deficient. With $B=2^{32}$ and $R=(B-1)xyz$, the gap equation forces $\Delta=(x-B)(y-B)-B(B-1)\ge 5B+3$ and $7B^4<R<8B^5$. Lean bounds the terms $R/p^{a+1}$ of the last three primes in seven bands of $R/B^4$, and a kernel-checked certificate of 55 intervals of $R$ bounds the five prefix terms. The argument was found with the help of an AI system and checked independently before formalization. In the Fermat prefix only $2^{32}<x<2\cdot2^{32}$ remains. [Lean file](../../Zelinsky/FermatTwoB.lean)
+| Case | How it is closed | Lean |
+| --- | --- | --- |
+| $N$ even | Zelinsky’s Proposition 6 | Not formalized |
+| $p_1\ge 7$ | Abundancy product below 2 | Not formalized |
+| $p_1=5$, or $p_1=3$ and $p_2\ge 7$ | Exact search by Newton over 15,960 six-prime prefixes, replayed independently | Not formalized |
+| $3, 5, p_3$ with $p_3<17$ | The three-prime prefix is already deficient | `eight_third_lt_17` |
+| $3, 5, p_3$ with $p_3\ge 23$ | Computer search and Lean certificates | `eight_third_ge_23` |
+| $3, 5, 19$ | Exact computation and Lean certificates | `eight_nineteen` |
+| $3, 5, 17$ with $p_4\ne 257$ | Lean certificates, with exact computations for most branches | `eight_seventeen` |
+| $3, 5, 17, 257, 65537$ with $p_6>2^{33}$ | Exponent argument | `fermat_two_B` |
+| $3, 5, 17, 257, 65537$ with $2^{32}<p_6<2^{33}$ | Exhaustive computation, run twice with independent code | Not formalized |
+| $3, 5, 17, 257, p_5$ with $p_5\ne 65537$ | Two independent computations that skip regions excluded by an exact bound | Not formalized |
+
+In the range $2^{32}<p_6<2^{33}$ there are 133,306,107 admissible sixth primes. One run factors for every one of them, with no pruning; the other skips about 92.5% by an exact bound. They find the same 14 integer solutions of $R-2\varphi(R)=3$, and the last factor is composite in each. For $p_5\ne 65537$ the two programs cover all 16,457 fifth primes from 65,539 to 262,139. Together they find 24 integer solutions, each with a composite seventh or eighth factor. Both programs rely on the same pruning bound (Lemma 9.4 of the paper), and this branch has not been rerun without pruning.
+
+For eight-prime supports with smallest prime 3, the radical excess $R-2\varphi(R)$ equals 3. For supports beginning $3, 5, 17, 257, 65537$, the sixth prime $x$ cannot satisfy $x\ge 2.439\cdot 2^{32}$. Both results are due to Tony Newton (working notes, December 2026). The Lean theorems `Zelinsky.FermatTail.gap_three` and `Zelinsky.FermatTail.fermat_tail_unconditional` formalize his proofs, with a simplified argument for the bound $uvw\ge (c-2)/c^3$. [Lean file](../../Zelinsky/FermatTail.lean)
+
+`Zelinsky.FermatTwoB.fermat_two_B` strengthens this to $x>2\cdot 2^{32}$, with no upper cutoff: either $N/3$ or $N/5$ is non-deficient. With $B=2^{32}$ and $R=(B-1)xyz$, the gap equation forces $\Delta=(x-B)(y-B)-B(B-1)\ge 5B+3$ and $7B^4<R<8B^5$. Lean bounds the terms $R/p^{a+1}$ of the last three primes in seven bands of $R/B^4$, and a kernel-checked certificate of 55 intervals of $R$ bounds the five prefix terms. The argument was found with the help of an AI system and checked independently before formalization. In the Fermat prefix this leaves $2^{32}<x<2\cdot2^{32}$, which the exhaustive computation above closes outside Lean. [Lean file](../../Zelinsky/FermatTwoB.lean)
 
 The sectors whose primes begin $3, 5, p_3$ with $p_3\ge 23$ were closed by Newton's computer search (with $p_3=29$ completed independently by Mittal). `Zelinsky.Eight.eight_third_ge_23` verifies them in Lean: interior nodes bound each prime by the necessary conditions, and leaves check certified factorizations of $BP-3A$ with Lucas primality certificates for the last two primes. The certificates are generated by `scripts/generate_eight_certificate.py`; Lean rechecks every product, primality proof, sieve and pair. [Assembly](../../Zelinsky/EightThirdLarge.lean) · [Framework](../../Zelinsky/EightContext.lean)
 
@@ -80,18 +99,19 @@ The whole sector $3, 5, 19$ is verified by `Zelinsky.Eight.eight_nineteen`, and 
 
 `Zelinsky.Eight.eight_seventeen` verifies the sector $3, 5, 17$ except the Fermat branch $p_4=257$. The fourth prime satisfies $257\le p_4<1278$, which gives 152 primes. A gcd condition closes 46 of them, and packed certificates close the other 105 apart from 257, in 21,181 generated leaf modules. Branch $p_4=353$ contains the gap-three support $3\cdot 5\cdot 17\cdot 353\cdot 929\cdot 83635163\cdot 622963013459\cdot 41766098275192573$, which no certificate can exclude. The certificates skip that sixth prime, Lean shows that it forces the last two primes, and then refutes the support with exponents: the condition $p_i^{a_i+1}\ge 2R$ forces exponents at least $(93,63,36,17,15,5,3,2)$, and lowering the exponent of 3 by one from that minimum already gives a non-deficient proper divisor of every admissible number. `scripts/build_sector17.sh` regenerates, builds and audits everything (on an i9-12900K under WSL2 it ran Dec 13 to 17, 2026, with about 33 GB of `.olean` output). The axioms are `propext`, `Classical.choice`, `Quot.sound`. The final assembly steps load every leaf module, so they are limited by disk speed when memory is small. [Assembly](../../Zelinsky/Eight17.lean) · [Exceptional support](../../Zelinsky/Eight17Support.lean)
 
-`Zelinsky.Eight.eight_third_lt_17` excludes $3, 5, p_3$ with $p_3<17$: the three-prime prefix is already deficient. [Lean file](../../Zelinsky/EightThirdSmall.lean) In Lean, the only open case with $p_1=3$, $p_2=5$ is the Fermat branch $p_3=17$, $p_4=257$.
+`Zelinsky.Eight.eight_third_lt_17` excludes $3, 5, p_3$ with $p_3<17$: the three-prime prefix is already deficient. [Lean file](../../Zelinsky/EightThirdSmall.lean) For $p_1=3$, $p_2=5$, the only branch not fully verified in Lean is $p_3=17$, $p_4=257$. There `fermat_two_B` covers $p_5=65537$ with sixth prime above $2^{33}$, and the computations above cover the rest.
 
 ## Lean verification
 
 OpenAI Codex formalized the proof. The theorem `Zelinsky.four_prime_case` uses `n.primeFactors.card = 4` and the exact exponent `n.factorization p`. Lean checks the prime ranges, divisor witnesses and geometric sums with integer arithmetic. The companion theorem `Zelinsky.five_prime_case` requires `n.primeFactors.card = 5` and concludes a strict inequality at the full exponent `n.factorization p` plus one. The radical is the product over `n.primeFactors`. [Four-prime module](../../Zelinsky/FourPrimes.lean) · [Five-prime module](../../Zelinsky/FivePrimes.lean)
 
 ```sh
-lake build
+lake exe cache get
+lake build PermutationPacking Zelinsky Zelinsky.SevenPilotList Zelinsky.FermatTwoB
 lake env lean Verify.lean
 ```
 
-The axiom audit reports exactly `propext`, `Classical.choice`, and `Quot.sound` for all four theorems. The six-prime certificate covers 377,230 leaves in 16,018 kernel-checked batches. Its 163,997 gap leaves supply a proper factor for every integer from the lower endpoint through the upper endpoint. Lean checks each remainder, rejects missing or extra factors, and joins the batches at the original integer cutoffs. The other leaves verify 122,227 abundancy cutoffs and 91,006 non-deficient proper-divisor witnesses. [Certificate assembly](../../Zelinsky/SixCertificate/Root.lean) · [Batch joining lemma](../../Zelinsky/SixBatchJoin.lean)
+The axiom audit reports exactly `propext`, `Classical.choice`, and `Quot.sound` for the four-, five-, six- and seven-prime theorems, and for `fermat_tail_unconditional`, `fermat_two_B`, `eight_third_ge_23` and `eight_third_lt_17`. `Verify.lean` does not cover sectors 17 and 19, whose build scripts print their own axiom reports. CI runs `VerifyCore.lean`, which omits the eight-prime certificate modules, on every push to `main` and every pull request, and the full `Verify.lean` weekly. The six-prime certificate covers 377,230 leaves in 16,018 kernel-checked batches. Its 163,997 gap leaves supply a proper factor for every integer from the lower endpoint through the upper endpoint. Lean checks each remainder, rejects missing or extra factors, and joins the batches at the original integer cutoffs. The other leaves verify 122,227 abundancy cutoffs and 91,006 non-deficient proper-divisor witnesses. [Certificate assembly](../../Zelinsky/SixCertificate/Root.lean) · [Batch joining lemma](../../Zelinsky/SixBatchJoin.lean)
 
 For the seven-prime certificate, run `python3 scripts/build_seven_certificate.py --batch-size 4` to limit simultaneous module builds before the full build and audit.
 
